@@ -32,6 +32,9 @@ export default function Landing() {
   useEffect(() => { if (hash) document.getElementById(hash.slice(1))?.scrollIntoView() }, [hash])
   const trending = useCards(['trending', 'movies'], () => fetchTrending('movies'), 'movie')
   const release = useRelease()
+  const tvRelease = useRelease('tv')
+  const tv = tvRelease.data
+  const tvVersion = tv?.version ? `v${tv.version.replace(/^v/i, '')}` : ''
   const r = release.data
   const version = r?.version ? `v${r.version.replace(/^v/i, '')}` : ''
   const size = formatBytes(r?.sizeBytes)
@@ -156,6 +159,45 @@ export default function Landing() {
                 ['Download the file', 'Tap the button on your Android phone. Your browser saves a file ending in .apk.'],
                 ['Allow the install', 'Open the file. If Android asks, allow installs from your browser, just this once.'],
                 ['Open LauraTV', 'Find it on your home screen and press play.'],
+              ].map(([t, d], i) => (
+                <li key={t} className="flex gap-4 rounded-2xl bg-bg/50 p-5 ring-1 ring-white/[0.07]">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-accent-ink">{i + 1}</span>
+                  <div><p className="font-semibold">{t}</p><p className="mt-1 text-[14.5px] leading-relaxed text-muted">{d}</p></div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      {/* TV app */}
+      <section id="tv" className="mx-auto max-w-[1280px] scroll-mt-24 px-5 pb-16 sm:px-8">
+        <div className="relative overflow-hidden rounded-[2rem] border border-line bg-gradient-to-br from-[#0f1420] via-surface to-surface p-7 sm:p-12">
+          <div className="pointer-events-none absolute -left-20 -top-24 h-80 w-80 rounded-full bg-accent/10 blur-3xl" />
+          <div className="relative grid gap-12 lg:grid-cols-[1.1fr_1fr] lg:items-center">
+            <div>
+              <span className="inline-flex items-center gap-2 rounded-full bg-accent/10 px-3.5 py-1.5 text-[13px] font-semibold text-accent ring-1 ring-accent/30"><Icon name="tv" size={14} /> Fire TV &amp; Android TV</span>
+              <h2 className="font-display mt-5 text-[34px] font-extrabold leading-[1.04] sm:text-[48px]">LauraTV on the big screen.</h2>
+              <p className="mt-4 max-w-[480px] text-[16px] leading-relaxed text-muted">Built for the remote: browse with the D-pad, resume where you stopped and play on your TV. A separate, light app, not the phone one.</p>
+              <div className="mt-8 flex flex-wrap items-center gap-4">
+                {tv ? (
+                  <a href={tv.url} download className={btn('primary', 'lg')}><Icon name="download" size={18} /> Download for TV{tvVersion ? ` ${tvVersion}` : ''}</a>
+                ) : (
+                  <span className={`${btn('glass', 'lg')} cursor-default opacity-60`}><Icon name="download" size={18} /> {tvRelease.isLoading ? 'Checking for the TV app…' : 'TV app coming soon'}</span>
+                )}
+              </div>
+              <dl className="mt-9 grid max-w-md grid-cols-3 gap-6 text-sm">
+                <div><dt className="text-faint">Version</dt><dd className="mt-1 font-semibold">{tvVersion || (tv ? 'Latest' : 'Soon')}</dd></div>
+                <div><dt className="text-faint">Size</dt><dd className="mt-1 font-semibold">{formatBytes(tv?.sizeBytes) ?? '–'}</dd></div>
+                <div><dt className="text-faint">Updated</dt><dd className="mt-1 font-semibold">{tv?.date ? new Date(tv.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '–'}</dd></div>
+              </dl>
+              {tv?.notes ? <p className="mt-7 max-w-md whitespace-pre-line border-l-2 border-accent/40 pl-4 text-[14px] leading-relaxed text-muted">{tv.notes}</p> : null}
+            </div>
+            <ol className="space-y-4">
+              {[
+                ['Get the Downloader app', 'On Fire TV, install “Downloader” from the Appstore. On Android TV, use any file manager or Downloader from Play Store.'],
+                ['Enter this page address', 'Open Downloader, type this site’s address and press Go, or copy the download link from this page. Download the TV file.'],
+                ['Install and open', 'Allow installs from Downloader when asked, press Install, then open LauraTV from your apps.'],
               ].map(([t, d], i) => (
                 <li key={t} className="flex gap-4 rounded-2xl bg-bg/50 p-5 ring-1 ring-white/[0.07]">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-accent-ink">{i + 1}</span>

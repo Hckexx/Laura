@@ -8,5 +8,5 @@ export const COWATCH_URL = (env.VITE_COWATCH_URL || 'https://laura-cowatch.onren
 export const hasSupabase = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY)
 
 export const APP_NAME = 'LauraTV'
-export const APP_VERSION = '1.6.4'
+export const APP_VERSION = '1.7.0'
 export const APP_VERSION_CODE = 1

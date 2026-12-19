@@ -70,6 +70,7 @@ function AppBand() {
         <div className="flex flex-wrap gap-3">
           <a href={data.url} className={btn('primary', 'lg')} rel="noopener"><Icon name="download" size={18} /> Download APK{data.version ? ` v${data.version}` : ''}</a>
           <a href="/#app" className={btn('glass', 'lg')}>How to install</a>
+          <a href="/#tv" className={btn('glass', 'lg')}><Icon name="tv" size={18} /> Get it for TV</a>
         </div>
       </div>
     </section>
