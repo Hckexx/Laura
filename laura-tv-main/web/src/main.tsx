@@ -5,6 +5,7 @@ import './index.css'
 import App from './App'
 import { warmUp } from './lib/http'
 import { startGuard } from './lib/guard'
+import { initInstall } from './lib/install'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -13,6 +14,7 @@ const queryClient = new QueryClient({
 })
 
 warmUp()
+initInstall()
 void startGuard()
 
 createRoot(document.getElementById('root')!).render(

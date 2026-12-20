@@ -71,6 +71,7 @@ function AppBand() {
           <a href={data.url} className={btn('primary', 'lg')} rel="noopener"><Icon name="download" size={18} /> Download APK{data.version ? ` v${data.version}` : ''}</a>
           <a href="/#app" className={btn('glass', 'lg')}>How to install</a>
           <a href="/#tv" className={btn('glass', 'lg')}><Icon name="tv" size={18} /> Get it for TV</a>
+          <a href="/#install" className={btn('glass', 'lg')}><Icon name="phone" size={18} /> iPhone / web app</a>
         </div>
       </div>
     </section>

@@ -10,6 +10,7 @@ import { useInbox } from '../lib/inbox'
 import { useServerStatus } from '../lib/status'
 import { sendHeartbeat } from '../lib/cloud'
 import { APP_VERSION } from '../lib/config'
+import InstallPrompt from './InstallPrompt'
 
 const links: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: '/home', label: 'Home', icon: 'home', end: true },
@@ -277,6 +278,7 @@ export default function Layout() {
       <Navbar />
       <main className="flex-1 pt-16">
         <Notices />
+        <InstallPrompt />
         <Outlet />
       </main>
       <Footer />

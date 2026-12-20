@@ -2,36 +2,38 @@ import { createStore } from './store'
 import type { ProviderId } from './types'
 
 /**
- * "Shield" = the iframe sandbox around a player. It blocks pop-ups and redirects (most ads), but some players
- * detect a sandbox and refuse to start. Three levels, remembered per server:
- *  - strict:  no pop-ups, no modals. Best against ads.
- *  - balanced: also allows dialogs and orientation lock (some players check for them), still no pop-ups.
- *  - relaxed: lets the player open a pop-up/modal (some players check for that), but pop-ups stay sandboxed
- *             and the player still cannot redirect this page.
- *  - off:     no sandbox at all.
+ * "Shield" = the iframe sandbox around a player. It blocks pop-ups and redirects (most ads).
+ * A few players refuse to start inside a sandbox, so there is a switch:
+ *  - on:  pop-ups and redirects are blocked. Dialogs and orientation lock still work, which players such as Iris check for.
+ *  - off: no sandbox at all.
+ * It is remembered per server.
  */
-export type ShieldLevel = 'strict' | 'balanced' | 'relaxed' | 'off'
-export const SHIELD_LEVELS: ShieldLevel[] = ['strict', 'balanced', 'relaxed', 'off']
-export const SHIELD_LABEL: Record<ShieldLevel, string> = { strict: 'Strict', balanced: 'Balanced', relaxed: 'Relaxed', off: 'Off' }
+export type ShieldLevel = 'on' | 'off'
+export const SHIELD_LEVELS: ShieldLevel[] = ['on', 'off']
+export const SHIELD_LABEL: Record<ShieldLevel, string> = { on: 'On', off: 'Off' }
 
 const BASE = 'allow-scripts allow-same-origin allow-forms allow-presentation allow-pointer-lock'
-export const SHIELD_SANDBOX = BASE
-export const sandboxFor = (level: ShieldLevel): string | undefined =>
-  level === 'strict' ? BASE
-  : level === 'balanced' ? `${BASE} allow-modals allow-orientation-lock`
-  : level === 'relaxed' ? `${BASE} allow-modals allow-orientation-lock allow-popups`
-  : undefined
+export const SHIELD_SANDBOX = `${BASE} allow-modals allow-orientation-lock`
+export const sandboxFor = (level: ShieldLevel): string | undefined => (level === 'on' ? SHIELD_SANDBOX : undefined)
 
-const store = createStore<Partial<Record<ProviderId, ShieldLevel | boolean>>>('lauratv.shield', {}, (r) =>
-  r && typeof r === 'object' ? (r as Partial<Record<ProviderId, ShieldLevel | boolean>>) : {})
+type Saved = Partial<Record<ProviderId, ShieldLevel | string | boolean>>
+const store = createStore<Saved>('lauratv.shield', {}, (r) => (r && typeof r === 'object' ? (r as Saved) : {}))
 
-/** Poseidon cannot run sandboxed; Iris checks for a sandbox, so it starts balanced. */
-const defaultFor = (id: ProviderId): ShieldLevel => (id === 'poseidon' ? 'off' : id === 'iris' ? 'balanced' : 'strict')
+/** Poseidon cannot run sandboxed, so its shield starts off. Every other server starts on. */
+const defaultFor = (id: ProviderId): ShieldLevel => (id === 'poseidon' ? 'off' : 'on')
+
+/**
+ * Older versions saved strict / balanced / relaxed / off (and before that true / false).
+ * strict, balanced and true become "on". relaxed and off (and false) become "off", because relaxed
+ * was only ever chosen for players that needed pop-ups.
+ */
+const normalise = (raw: unknown, id: ProviderId): ShieldLevel => {
+  if (raw === 'on' || raw === 'strict' || raw === 'balanced' || raw === true) return 'on'
+  if (raw === 'off' || raw === 'relaxed' || raw === false) return 'off'
+  return defaultFor(id)
+}
 
 export function useShield(id: ProviderId): [ShieldLevel, (level: ShieldLevel) => void] {
   const map = store.use()
-  const raw = map[id]
-  // older versions saved true/false
-  const level: ShieldLevel = raw === true ? 'strict' : raw === false ? 'off' : raw === 'strict' || raw === 'balanced' || raw === 'relaxed' || raw === 'off' ? raw : defaultFor(id)
-  return [level, (v: ShieldLevel) => store.update((m) => ({ ...m, [id]: v }))]
+  return [normalise(map[id], id), (v: ShieldLevel) => store.update((m) => ({ ...m, [id]: v }))]
 }

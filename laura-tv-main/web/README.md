@@ -122,3 +122,12 @@ npm run build            # type-checks, then builds to dist/
 ## v1.5.1
 
 - Fixed the production build: removed an unused constant in `providers.ts` that `tsc` rejected.
+
+## Install as an app (iPhone, iPad, Android)
+The site is an installable web app (`public/manifest.webmanifest`, icons, Apple meta tags in `index.html`). Phones that have not installed it see a dismissible
+"Add LauraTV to your Home Screen" card, and the About page has an `#install` section with the steps. Android/Chrome shows a real Install button; iPhone Safari has no
+install prompt, so the steps are shown instead. There is no service worker, so nothing is cached and updates reach everyone as soon as you deploy.
+
+## Servers and Shield
+Default order: Selene, Nyx, Iris, then the rest (LauraAdmin → Servers can still reorder or hide them; that order wins). Shield is just On or Off per server.
+On blocks pop-ups and redirects; Off removes the sandbox for players that refuse to run inside one. Old saved levels are converted automatically.

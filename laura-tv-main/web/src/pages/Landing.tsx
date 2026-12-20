@@ -11,6 +11,8 @@ import { useCards } from '../lib/queries'
 import { formatBytes, isAndroid, useRelease } from '../lib/release'
 import { useTitle } from '../lib/hooks'
 import { OWNER } from '../lib/about'
+import { InstallSteps } from '../components/InstallPrompt'
+import { useInstall } from '../lib/install'
 
 const nav = [
   { to: '/home', label: 'Home' },
@@ -32,6 +34,7 @@ export default function Landing() {
   useEffect(() => { if (hash) document.getElementById(hash.slice(1))?.scrollIntoView() }, [hash])
   const trending = useCards(['trending', 'movies'], () => fetchTrending('movies'), 'movie')
   const release = useRelease()
+  const inst = useInstall()
   const tvRelease = useRelease('tv')
   const tv = tvRelease.data
   const tvVersion = tv?.version ? `v${tv.version.replace(/^v/i, '')}` : ''
@@ -206,6 +209,33 @@ export default function Landing() {
               ))}
             </ol>
           </div>
+        </div>
+      </section>
+
+      {/* Web app: add to home screen */}
+      <section id="install" className="mx-auto max-w-[1280px] scroll-mt-24 px-5 pb-16 sm:px-8">
+        <div className="rounded-[2rem] border border-line bg-surface p-7 sm:p-12">
+          <span className="inline-flex items-center gap-2 rounded-full bg-accent/10 px-3.5 py-1.5 text-[13px] font-semibold text-accent ring-1 ring-accent/30"><Icon name="phone" size={14} /> iPhone, iPad &amp; any phone</span>
+          <h2 className="font-display mt-5 text-[34px] font-extrabold leading-[1.04] sm:text-[48px]">No download. Just add it.</h2>
+          <p className="mt-4 max-w-[560px] text-[16px] leading-relaxed text-muted">LauraTV also works as a web app. Add it to your Home Screen and it opens full screen with its own icon, and it updates by itself.</p>
+          <div className="mt-8 flex flex-wrap items-center gap-4">
+            {inst.state === 'installed' ? (
+              <span className={`${btn('glass', 'lg')} cursor-default`}><Icon name="check" size={18} /> You are using the app</span>
+            ) : inst.canPrompt ? (
+              <button onClick={() => void inst.install()} className={btn('primary', 'lg')}><Icon name="download" size={18} /> Install LauraTV</button>
+            ) : null}
+          </div>
+          <div className="mt-10 grid gap-5 md:grid-cols-2">
+            <div className="rounded-2xl bg-bg/50 p-5 ring-1 ring-white/[0.07]">
+              <p className="mb-4 font-semibold">iPhone &amp; iPad</p>
+              <InstallSteps platform="ios" />
+            </div>
+            <div className="rounded-2xl bg-bg/50 p-5 ring-1 ring-white/[0.07]">
+              <p className="mb-4 font-semibold">Android</p>
+              <InstallSteps platform="android" />
+            </div>
+          </div>
+          <p className="mt-6 max-w-[640px] text-[13.5px] leading-relaxed text-faint">On iPhone the video may pause when you lock the screen or switch apps. That is an iOS rule for web apps. Picture-in-Picture is available when the player allows it.</p>
         </div>
       </section>
 

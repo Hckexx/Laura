@@ -93,7 +93,7 @@ export const rememberServer = (type: WatchType, id: number, provider: ProviderId
   try { localStorage.setItem(serverKey(type, id), provider) } catch { /* ignore */ }
 }
 
-const LAST_SERVER_KEY = 'lauratv.server.last-used'
+const LAST_SERVER_KEY = 'lauratv.server.last-used.v2' // v2: resets everyone to the new default order (Selene first) once
 export const getLastUsedServer = (): ProviderId | null => {
   try { return (localStorage.getItem(LAST_SERVER_KEY) as ProviderId) || null } catch { return null }
 }

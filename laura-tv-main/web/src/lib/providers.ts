@@ -94,8 +94,8 @@ const all: Provider[] = [
   },
 ]
 
-/** Servers shown on the site, in order. VidCore is app-only. */
-const order = ['iris', 'bingeapi', 'vidbolt', 'embedmaster', 'cinesrc', 'vidlink', 'poseidon', 'zeus', 'hades']
+/** Servers shown on the site, in order: Selene (default), Nyx, Iris, then the rest. VidCore is app-only. */
+const order = ['bingeapi', 'cinesrc', 'iris', 'vidbolt', 'embedmaster', 'vidlink', 'poseidon', 'zeus', 'hades']
 export const providers: Provider[] = all.filter((p) => order.includes(p.id)).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
 
 /** Anime: Iris and Helios play straight from the MAL id; the others use the server's MAL -> TMDB mapping. */
