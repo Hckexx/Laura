@@ -1,12 +1,14 @@
 import { useMemo } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import Hero, { HeroSkeleton } from '../components/Hero'
 import Row from '../components/Row'
 import ContinueRow from '../components/ContinueRow'
 import { TopTen, WideRow } from '../components/Rails'
 import { ErrorState } from '../components/States'
-import { fetchMovieList, fetchTrending, fetchTvList } from '../lib/api'
+import { fetchMovieList, fetchTrending, fetchTv, fetchTvList } from '../lib/api'
+import { loadNewEpisodes } from '../lib/newEpisodes'
 import { useAnimeHome, useCards } from '../lib/queries'
-import { watchLater, useHistory } from '../lib/library'
+import { myList, watchLater, useHistory } from '../lib/library'
 import { useTitle } from '../lib/hooks'
 import { Link } from 'react-router-dom'
 import Icon, { type IconName } from '../components/Icon'
@@ -82,6 +84,27 @@ export default function Home() {
   useTitle()
   const history = useHistory()
   const later = watchLater.use()
+  const saved = myList.use()
+  const followed = useMemo(() => {
+    const seen = new Set<number>()
+    const out: { id: number; title: string; posterPath: string | null; seenSeason?: number; seenEpisode?: number }[] = []
+    for (const r of history) if (r.mediaType === 'tv' && !seen.has(r.mediaId)) { seen.add(r.mediaId); out.push({ id: r.mediaId, title: r.title, posterPath: r.poster, seenSeason: r.season, seenEpisode: r.episode }) }
+    for (const s of saved) if (s.mediaType === 'tv' && !seen.has(s.mediaId)) { seen.add(s.mediaId); out.push({ id: s.mediaId, title: s.title, posterPath: s.poster }) }
+    return out
+  }, [history, saved])
+  const newEpsQ = useQuery({
+    queryKey: ['new-episodes', followed.slice(0, 12).map((f) => `${f.id}:${f.seenSeason ?? ''}:${f.seenEpisode ?? ''}`).join(',')],
+    enabled: followed.length > 0,
+    staleTime: 6 * 3_600_000,
+    queryFn: async () => {
+      const hits = await loadNewEpisodes(followed, (id) => fetchTv(id))
+      return hits.map((n) => {
+        const f = followed.find((x) => x.id === n.id)!
+        return { label: n.label, card: { type: 'tv' as const, id: n.id, title: f.title, poster: f.posterPath } }
+      })
+    },
+  })
+  const newEps = newEpsQ.data ?? []
   const trendingMovies = useCards(['trending', 'movies'], () => fetchTrending('movies'), 'movie')
   const trendingTv = useCards(['trending', 'tv'], () => fetchTrending('tv'), 'tv')
   const popularMovies = useCards(['movies', 'popular'], () => fetchMovieList('popular'), 'movie')
@@ -112,6 +135,10 @@ export default function Home() {
         ) : (
           <>
             {history.length > 0 ? <ContinueRow /> : null}
+            {newEps.length > 0 ? (
+              <Row title="New episodes" subtitle="Fresh episodes of shows you follow"
+                cards={newEps.map((n) => n.card)} renderExtra={(c) => ({ badge: newEps.find((n) => n.card.id === c.id)?.label })} />
+            ) : null}
             <TopTen title="Top 10 today" subtitle="Most watched movies right now" cards={trendingMovies.data} loading={trendingMovies.isLoading} />
             <WideRow title="Trending series" cards={trendingTv.data} loading={trendingTv.isLoading} action={{ label: 'Browse series', to: '/tv' }} />
             {later.length > 0 ? (

@@ -16,6 +16,9 @@ import { SHIELD_LABEL, SHIELD_LEVELS, sandboxFor, useShield } from '../lib/shiel
 import { formatClock } from '../lib/format'
 import { useTitle } from '../lib/hooks'
 import type { ProviderId, WatchType } from '../lib/types'
+import { getAutoSwitch, orderByHealth, reportServer } from '../lib/health'
+import { toast } from '../lib/toast'
+import ReportProblem from '../components/ReportProblem'
 import NotFound from './NotFound'
 
 const SLOW_AFTER_MS = 15000
@@ -96,7 +99,7 @@ export default function Watch() {
   // ---------- servers
   const remote = useRemoteConfig()
   const baseList: Provider[] = type === 'mal' ? animeProviders : providers
-  const list = useMemo(() => applyProviderConfig(baseList, remote.providers), [baseList, remote.providers])
+  const list = useMemo(() => orderByHealth(applyProviderConfig(baseList, remote.providers)), [baseList, remote.providers])
   const mediaKey = `${type}:${id}`
   const [providerId, setProviderId] = useState<ProviderId>(list[0].id)
   useEffect(() => {
@@ -144,12 +147,36 @@ export default function Watch() {
   // ---------- load state (no automatic switching: the viewer decides)
   const [loaded, setLoaded] = useState(false)
   const [slow, setSlow] = useState(false)
+  const startedAt = useRef(0)
+  const autoTries = useRef(0)
+  const tryAnotherRef = useRef(tryAnother)
+  tryAnotherRef.current = tryAnother
+  useEffect(() => { autoTries.current = 0 }, [mediaKey])
   useEffect(() => {
     setLoaded(false); setSlow(false)
     if (!src) return
-    const t = setTimeout(() => setSlow(true), SLOW_AFTER_MS)
+    startedAt.current = Date.now()
+    const pid = provider.id
+    const t = setTimeout(() => {
+      setSlow(true)
+      reportServer(pid, false)
+      // Optional: move on by itself (twice at most per title), so nobody has to sit and wait.
+      if (getAutoSwitch() && autoTries.current < 2) {
+        autoTries.current += 1
+        toast('Server was slow, trying another', { kind: 'info' })
+        tryAnotherRef.current()
+      }
+    }, SLOW_AFTER_MS)
     return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [frameKey, src])
+  const reported = useRef('')
+  useEffect(() => {
+    if (!loaded || !startedAt.current || reported.current === frameKey) return
+    reported.current = frameKey
+    reportServer(provider.id, true, Date.now() - startedAt.current)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, frameKey])
 
   // ---------- progress
   const pos = useRef<{ position?: number; duration?: number }>({})
@@ -326,6 +353,12 @@ export default function Watch() {
                   <button key={p.id} onClick={() => pick(p)} aria-pressed={p.id === provider.id} className="chip">{p.name}</button>
                 ))}
               </div>
+              {title ? (
+                <div className="mt-4">
+                  <ReportProblem title={title} subtitle={episode ? (season ? `S${season} E${episode}` : `Episode ${episode}`) : undefined}
+                    mediaType={type ?? 'movie'} mediaId={id} server={provider.id} />
+                </div>
+              ) : null}
               {viaMal ? (
                 <div className="mt-4 flex flex-wrap items-center gap-3">
                   <span className="text-sm font-medium text-muted">Audio</span>

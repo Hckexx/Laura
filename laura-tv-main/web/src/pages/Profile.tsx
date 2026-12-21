@@ -6,6 +6,7 @@ import { avatars, clearHistory, myList, useHistory, saveProfile, useProfile, wat
 import { APP_VERSION } from '../lib/config'
 import { useTitle } from '../lib/hooks'
 import { toast } from '../lib/toast'
+import SyncCard from '../components/SyncCard'
 import { accentThemes, backgroundThemes, DEFAULT_THEME, saveTheme, useThemeSettings } from '../lib/theme'
 
 export default function Profile() {
@@ -132,6 +133,8 @@ export default function Profile() {
           <span className="rounded-full px-3 py-1.5 text-xs font-semibold" style={{ background: accentThemes.find((x) => x.id === theme.accent)?.value ?? '#e5b869', color: '#111318' }}>Play now</span>
         </div>
       </section>
+
+      <SyncCard />
 
       <div className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
         <section className="rounded-3xl border border-line bg-surface p-5 sm:p-7">

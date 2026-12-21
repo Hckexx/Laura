@@ -27,7 +27,7 @@ export async function fetchAnnouncements(signal?: AbortSignal): Promise<Announce
   return Array.isArray(rows) ? rows.filter((a) => !a.platform || a.platform === 'all' || a.platform === 'web') : []
 }
 
-function deviceId(): string {
+export function deviceId(): string {
   const key = 'lauratv.device'
   try {
     let id = localStorage.getItem(key)

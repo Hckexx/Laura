@@ -131,3 +131,12 @@ install prompt, so the steps are shown instead. There is no service worker, so n
 ## Servers and Shield
 Default order: Selene, Nyx, Iris, then the rest (LauraAdmin → Servers can still reorder or hide them; that order wins). Shield is just On or Off per server.
 On blocks pop-ups and redirects; Off removes the sandbox for players that refuse to run inside one. Old saved levels are converted automatically.
+
+## 1.9.0
+
+- **Sync code** (Profile): one 12-character code keeps Continue Watching and My List the same on phone, TV and website. Needs `migration_010_sync_and_health.sql` from LauraAdmin run in Supabase.
+- **Shared server health**: servers that are failing for several people right now move to the end of the list.
+- **Switch server automatically** (Profile): if a server does not start in 15 seconds, the next one is tried (twice at most per title).
+- **Report a problem** under the player goes to LauraAdmin > Reports.
+- **New episodes** row on Home for shows in Continue Watching or My List (needs the API to pass TMDB `last_episode_to_air`).
+- **Link previews**: WhatsApp, Telegram and Discord show the poster and title for `/movie/ID` and `/tv/ID` links (`api/share.js`).

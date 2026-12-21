@@ -1,5 +1,6 @@
 import { createStore } from './store'
 import type { ProviderId, WatchType } from './types'
+import { syncHooks } from './syncHooks'
 
 // ---------- Continue watching (one record per title)
 export interface HistoryRecord {
@@ -28,12 +29,16 @@ const historyStore = createStore<HistoryRecord[]>('lauratv.history', [], (raw) =
 
 export const useHistory = historyStore.use
 export const getHistory = historyStore.get
+export const setHistory = historyStore.set
 
 export function upsertHistory(record: HistoryRecord) {
   historyStore.update((list) => [record, ...list.filter((r) => keyOf(r) !== keyOf(record))].slice(0, MAX_HISTORY))
+  syncHooks.changed()
 }
-export const removeHistory = (type: WatchType, id: number) =>
+export const removeHistory = (type: WatchType, id: number) => {
   historyStore.update((list) => list.filter((r) => keyOf(r) !== `${type}:${id}`))
+  syncHooks.deleted('cw', `${type}:${id}`)
+}
 export const clearHistory = () => historyStore.set([])
 export const historyFor = (type: WatchType, id: number) => historyStore.get().find((r) => keyOf(r) === `${type}:${id}`)
 
@@ -66,14 +71,23 @@ const sanitizeSaved = (raw: unknown): SavedItem[] =>
 function createSavedList(key: string) {
   const store = createStore<SavedItem[]>(key, [], sanitizeSaved)
   const same = (a: SavedItem, b: Pick<SavedItem, 'mediaId' | 'mediaType'>) => a.mediaId === b.mediaId && a.mediaType === b.mediaType
+  const syncs = key === 'lauratv.mylist'
   return {
     use: store.use,
+    get: store.get,
+    set: store.set,
     has: (type: WatchType, id: number) => store.get().some((i) => same(i, { mediaId: id, mediaType: type })),
-    toggle: (item: Omit<SavedItem, 'addedAt'>) =>
+    toggle: (item: Omit<SavedItem, 'addedAt'>) => {
+      const had = store.get().some((i) => same(i, item))
       store.update((list) =>
         list.some((i) => same(i, item)) ? list.filter((i) => !same(i, item)) : [{ ...item, addedAt: Date.now() }, ...list].slice(0, 300),
-      ),
-    remove: (type: WatchType, id: number) => store.update((l) => l.filter((i) => !same(i, { mediaId: id, mediaType: type }))),
+      )
+      if (syncs) { if (had) syncHooks.deleted('list', `${item.mediaType}:${item.mediaId}`); else syncHooks.changed() }
+    },
+    remove: (type: WatchType, id: number) => {
+      store.update((l) => l.filter((i) => !same(i, { mediaId: id, mediaType: type })))
+      if (syncs) syncHooks.deleted('list', `${type}:${id}`)
+    },
     clear: () => store.set([]),
   }
 }

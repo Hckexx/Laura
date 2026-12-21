@@ -9,6 +9,8 @@ import { avatarById, useProfile } from '../lib/library'
 import { useInbox } from '../lib/inbox'
 import { useServerStatus } from '../lib/status'
 import { sendHeartbeat } from '../lib/cloud'
+import { startSync } from '../lib/sync'
+import { startHealth } from '../lib/health'
 import { APP_VERSION } from '../lib/config'
 import InstallPrompt from './InstallPrompt'
 
@@ -269,6 +271,11 @@ export default function Layout() {
     sendHeartbeat()
     const t = setInterval(sendHeartbeat, 10 * 60_000)
     return () => clearInterval(t)
+  }, [])
+  useEffect(() => {
+    const stopSync = startSync()
+    const stopHealth = startHealth()
+    return () => { stopSync(); stopHealth() }
   }, [])
 
   if (maintenance) return <Maintenance title={maintenance.title} message={maintenance.message} endsAt={maintenance.ends_at} />
