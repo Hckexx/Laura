@@ -21,7 +21,7 @@ export interface SyncView { code: string | null; status: SyncStatus; lastSyncAt:
 const read = (): Stored => {
   try {
     const p = JSON.parse(localStorage.getItem(KEY) || 'null')
-    if (p && typeof p === 'object') return { tombstones: {}, ...p, tombstones: p.tombstones && typeof p.tombstones === 'object' ? p.tombstones : {} }
+    if (p && typeof p === 'object') return { ...p, tombstones: p.tombstones && typeof p.tombstones === 'object' ? p.tombstones : {} }
   } catch { /* ignore */ }
   return { tombstones: {} }
 }
