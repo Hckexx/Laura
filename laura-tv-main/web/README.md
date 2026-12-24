@@ -91,6 +91,9 @@ npm run build            # type-checks, then builds to dist/
 
 **Run `supabase/migration_005_web_control.sql`** in Supabase (after migrations 002-004) for the audience field and settings table. The site works without it, those features just stay idle.
 
+## v1.9.1
+- Iris removed from the site: it detects the sandbox and shows ads when Shield is off. Order is now Selene, Nyx, Helios, Apollo, Hermes, Poseidon, Zeus, Hades. A saved Iris choice falls back to the first server.
+
 ## v1.6.4
 - Helios (VidBolt) is on the site now, with anime played straight from the MAL id. Order: Iris, Selene, Helios, Apollo, Nyx, Hermes, Poseidon, Zeus, Hades.
 
@@ -129,7 +132,7 @@ The site is an installable web app (`public/manifest.webmanifest`, icons, Apple 
 install prompt, so the steps are shown instead. There is no service worker, so nothing is cached and updates reach everyone as soon as you deploy.
 
 ## Servers and Shield
-Default order: Selene, Nyx, Iris, then the rest (LauraAdmin → Servers can still reorder or hide them; that order wins). Shield is just On or Off per server.
+Default order: Selene, Nyx, then the rest (Iris is retired on the site) (LauraAdmin → Servers can still reorder or hide them; that order wins). Shield is just On or Off per server.
 On blocks pop-ups and redirects; Off removes the sandbox for players that refuse to run inside one. Old saved levels are converted automatically.
 
 ## 1.9.0
