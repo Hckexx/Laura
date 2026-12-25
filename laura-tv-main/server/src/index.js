@@ -14,7 +14,7 @@ const CHAT_HISTORY = 100
 const SYNC_INTERVAL_MS = 5000
 const DRIFT_TOLERANCE_S = 2.5
 const PARTICIPANT_GRACE_MS = 90_000 // a dropped connection keeps its seat this long
-const EMPTY_ROOM_TTL_MS = 30 * 60_000 // a room nobody is connected to stays alive this long
+const EMPTY_ROOM_TTL_MS = 3 * 60_000 // a room nobody is connected to stays alive this long
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 const ONLY_PROVIDER = 'embedmaster' // Apollo: the only server that syncs properly
 
@@ -197,6 +197,13 @@ io.on('connection', (socket) => {
       } else if (payload?.displayName) p.name = nameOf(payload.displayName)
       attach(room, p, socket)
       io.to(room.code).emit('participant:joined', pub(p))
+      // Players take a while to load, so re-send the room clock to the newcomer a few times.
+      for (const delay of [3000, 8000, 15000]) {
+        setTimeout(() => {
+          if (!room.media || !rooms.has(room.code) || !p.connected || p.socketId !== socket.id) return
+          socket.emit('playback:sync', { playing: room.playback.playing, currentTime: currentTime(room), updatedAt: Date.now() })
+        }, delay)
+      }
       reply(cb, ok({ room: snapshot(room), participantId: p.id, reconnectToken: p.token }))
     } catch { reply(cb, fail('SERVER_ERROR', 'Could not join the room.')) }
   })
@@ -213,7 +220,11 @@ io.on('connection', (socket) => {
     if (!room.media) return reply(cb, fail('NO_MEDIA', 'Pick a title first.'))
     const pb = room.playback
     const now = Date.now()
-    const at = action === 'seek' ? Math.max(0, Number(payload?.currentTime) || 0) : currentTime(room)
+    // Trust the position the actor's player really reported; fall back to the room clock.
+    const reported = Number(payload?.currentTime)
+    const at = action === 'seek'
+      ? Math.max(0, Number.isFinite(reported) ? reported : 0)
+      : Number.isFinite(reported) && reported >= 0 ? reported : currentTime(room)
     room.playback = {
       playing: action === 'seek' ? pb.playing : action === 'play',
       currentTime: at, updatedAt: now, action,
