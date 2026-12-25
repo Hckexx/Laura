@@ -16,7 +16,7 @@ import { SHIELD_LABEL, SHIELD_LEVELS, sandboxFor, useShield } from '../lib/shiel
 import { formatClock } from '../lib/format'
 import { useTitle } from '../lib/hooks'
 import type { ProviderId, WatchType } from '../lib/types'
-import { getAutoSwitch, orderByHealth, reportServer } from '../lib/health'
+import { getAutoSwitch, reportServer } from '../lib/health'
 import { toast } from '../lib/toast'
 import ReportProblem from '../components/ReportProblem'
 import NotFound from './NotFound'
@@ -99,7 +99,7 @@ export default function Watch() {
   // ---------- servers
   const remote = useRemoteConfig()
   const baseList: Provider[] = type === 'mal' ? animeProviders : providers
-  const list = useMemo(() => orderByHealth(applyProviderConfig(baseList, remote.providers)), [baseList, remote.providers])
+  const list = useMemo(() => applyProviderConfig(baseList, remote.providers), [baseList, remote.providers])
   const mediaKey = `${type}:${id}`
   const [providerId, setProviderId] = useState<ProviderId>(list[0].id)
   useEffect(() => {

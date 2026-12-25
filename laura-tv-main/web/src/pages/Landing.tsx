@@ -25,7 +25,7 @@ const features: { icon: IconName; title: string; text: string }[] = [
   { icon: 'film', title: 'Cinematic discovery', text: 'Movies, series and anime with full cast, trailers, seasons and release details in one catalogue.' },
   { icon: 'users', title: 'Watch rooms', text: 'Start a room, share a six-character code, and chat while everyone watches the same title.' },
   { icon: 'spark', title: 'Anime that maps itself', text: 'Pick an anime from MyAnimeList and LauraTV works out the right stream and episode for you.' },
-  { icon: 'swap', title: 'Nine servers', text: 'A slow server? Switch in one tap, or turn the pop-up shield off. LauraTV remembers what worked.' },
+  { icon: 'swap', title: 'Five servers', text: 'A slow server? Switch in one tap, or turn the pop-up shield off. LauraTV remembers what worked.' },
 ]
 
 export default function Landing() {

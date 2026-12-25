@@ -91,6 +91,11 @@ npm run build            # type-checks, then builds to dist/
 
 **Run `supabase/migration_005_web_control.sql`** in Supabase (after migrations 002-004) for the audience field and settings table. The site works without it, those features just stay idle.
 
+## v1.9.2
+- Servers on the site are now Selene, Nyx, Helios, Apollo and Hermes (Poseidon, Zeus and Hades removed).
+- The server order is fixed: it no longer changes by itself when a server is slow.
+- "Switch server automatically" is off by default. It is still available in Profile for anyone who wants it.
+
 ## v1.9.1
 - Iris removed from the site: it detects the sandbox and shows ads when Shield is off. Order is now Selene, Nyx, Helios, Apollo, Hermes, Poseidon, Zeus, Hades. A saved Iris choice falls back to the first server.
 

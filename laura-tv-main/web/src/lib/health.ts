@@ -68,10 +68,10 @@ export function reportServer(id: string, ok: boolean, ms?: number) {
 // ---- "Switch servers automatically when one fails"
 const AUTO_KEY = 'lauratv.autoswitch'
 const autoListeners = new Set<() => void>()
-export const getAutoSwitch = (): boolean => { try { return localStorage.getItem(AUTO_KEY) !== '0' } catch { return true } }
+export const getAutoSwitch = (): boolean => { try { return localStorage.getItem(AUTO_KEY) === '1' } catch { return false } }
 export function setAutoSwitch(on: boolean) { try { localStorage.setItem(AUTO_KEY, on ? '1' : '0') } catch { /* ignore */ } autoListeners.forEach((l) => l()) }
 export const useAutoSwitch = () =>
-  useSyncExternalStore((l) => { autoListeners.add(l); return () => { autoListeners.delete(l) } }, getAutoSwitch, () => true)
+  useSyncExternalStore((l) => { autoListeners.add(l); return () => { autoListeners.delete(l) } }, getAutoSwitch, () => false)
 
 /** "Report a problem" from the player: shows up in LauraAdmin > Reports. */
 export async function sendRemoteReport(r: { title: string; subtitle?: string; mediaType: string; mediaId: number; server: string; reason: string; message?: string }): Promise<boolean> {
