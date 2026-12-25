@@ -160,6 +160,7 @@ function ctx(socket) {
   return room && p ? { room, p } : null
 }
 const notIn = () => fail('NOT_IN_ROOM', 'You are not in a cowatch room.')
+const notHost = () => fail('NOT_HOST', 'Only the host controls playback and titles.')
 
 function newParticipant(name) {
   return { id: randomUUID(), token: randomBytes(24).toString('hex'), name: nameOf(name), joinedAt: Date.now(), connected: true, socketId: '', graceTimer: null, call: { joined: false, microphoneEnabled: false, cameraEnabled: false }, chatTimes: [] }
@@ -214,9 +215,18 @@ io.on('connection', (socket) => {
     reply(cb, ok())
   })
 
+  // Only the host can end the room; everyone in it is told and removed.
+  socket.on('room:close', (_payload, cb) => {
+    const c = ctx(socket); if (!c) return reply(cb, notIn())
+    if (c.room.hostId !== c.p.id) return reply(cb, notHost())
+    reply(cb, ok())
+    destroyRoom(c.room, 'The host ended the room.')
+  })
+
   const playback = (action) => (payload, cb) => {
     const c = ctx(socket); if (!c) return reply(cb, notIn())
     const { room, p } = c
+    if (room.hostId !== p.id) return reply(cb, notHost())
     if (!room.media) return reply(cb, fail('NO_MEDIA', 'Pick a title first.'))
     const pb = room.playback
     const now = Date.now()
@@ -249,6 +259,7 @@ io.on('connection', (socket) => {
 
   socket.on('media:change', (payload, cb) => {
     const c = ctx(socket); if (!c) return reply(cb, notIn())
+    if (c.room.hostId !== c.p.id) return reply(cb, notHost())
     const media = cleanMedia(payload?.media)
     if (!media) return reply(cb, fail('BAD_MEDIA', 'That title cannot be played.'))
     c.room.media = media
