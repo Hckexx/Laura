@@ -16,7 +16,10 @@ const DRIFT_TOLERANCE_S = 2.5
 const PARTICIPANT_GRACE_MS = 90_000 // a dropped connection keeps its seat this long
 const EMPTY_ROOM_TTL_MS = 3 * 60_000 // a room nobody is connected to stays alive this long
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
-const ONLY_PROVIDER = 'embedmaster' // Apollo: the only server that syncs properly
+const DEFAULT_PROVIDER = 'embedmaster' // Apollo: the most reliable server for watch together
+// Apollo takes direct commands; Selene (bingeapi) and Nyx (cinesrc) are driven through the page's video element.
+const ROOM_PROVIDERS = new Set(['embedmaster', 'bingeapi', 'cinesrc'])
+const roomProvider = (id) => (ROOM_PROVIDERS.has(id) ? id : DEFAULT_PROVIDER)
 
 const iceServers = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }]
 if (process.env.TURN_URLS) {
@@ -92,7 +95,7 @@ function cleanMedia(m) {
   if (!m || (m.type !== 'movie' && m.type !== 'tv')) return null
   const id = Number(m.id)
   if (!Number.isInteger(id) || id <= 0) return null
-  const media = { type: m.type, id, providerId: ONLY_PROVIDER }
+  const media = { type: m.type, id, providerId: roomProvider(m.providerId) }
   if (m.type === 'tv') {
     media.season = Math.max(0, Math.floor(Number(m.season) || 1))
     media.episode = Math.max(1, Math.floor(Number(m.episode) || 1))
@@ -269,9 +272,18 @@ io.on('connection', (socket) => {
     reply(cb, ok())
   })
 
-  // Only Apollo is supported for watch together, so there is nothing to switch.
-  socket.on('provider:change', (_payload, cb) => {
+  // The host can switch the room's server; the position is kept and everyone reloads on the new one.
+  socket.on('provider:change', (payload, cb) => {
     const c = ctx(socket); if (!c) return reply(cb, notIn())
+    if (c.room.hostId !== c.p.id) return reply(cb, notHost())
+    if (!c.room.media) return reply(cb, fail('NO_MEDIA', 'Pick a title first.'))
+    const providerId = roomProvider(payload?.providerId)
+    if (providerId === c.room.media.providerId) return reply(cb, ok())
+    const at = currentTime(c.room)
+    c.room.media = { ...c.room.media, providerId }
+    c.room.playback = { playing: false, currentTime: at, updatedAt: Date.now(), action: 'seek', actionId: `provider-${Date.now()}`, actorId: c.p.id }
+    io.to(c.room.code).emit('media:change', c.room.media)
+    io.to(c.room.code).emit('playback:state', c.room.playback)
     reply(cb, ok())
   })
 
