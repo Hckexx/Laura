@@ -1,0 +1,42 @@
+name: Website and co-watch server
+on:
+  push:
+    paths: ['laura-tv-main/web/**', 'laura-tv-main/server/**', '.github/workflows/web-check.yml']
+  pull_request:
+    paths: ['laura-tv-main/web/**', 'laura-tv-main/server/**', '.github/workflows/web-check.yml']
+permissions:
+  contents: read
+concurrency:
+  group: web-check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: laura-tv-main/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install
+        run: npm install --no-audit --no-fund
+      - name: Type-check and build
+        run: npm run build
+  cowatch-server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: laura-tv-main/server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install
+        run: npm install --no-audit --no-fund
+      - name: Syntax check
+        run: node --check src/index.js
