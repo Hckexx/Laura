@@ -4,10 +4,12 @@ import { APP_VERSION } from '../lib/config'
 
 const KEY = 'lauratv.whatsnew'
 const NOTES: Record<string, { title: string; points: string[] }> = {
-  '1.10.0': {
+  '1.11.0': {
     title: 'What’s new on LauraTV',
     points: [
-      'Movie and series pages play a quiet trailer behind the header. Mute it with the button, or turn it off in Profile.',
+      'Movie, series and anime pages play a quiet trailer behind the header. Mute it with the button, or turn it off in Profile.',
+      'Home has a “Because you watched” row based on what you watched last.',
+      'Hover a poster for a short summary. In the player, press F for fullscreen, N next, P previous, S next server.',
       'Search finds titles even with a typo, like “akasamlo” for “Aakasamlo”.',
       'Servers: Selene first, then Helios.',
       'A calmer “slow connection” notice instead of server messages.',

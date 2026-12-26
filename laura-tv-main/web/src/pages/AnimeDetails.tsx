@@ -41,7 +41,7 @@ export default function AnimeDetails() {
   return (
     <div>
       <InfoHero
-        backdrop={x.bannerUrl ?? x.posterUrl} poster={x.posterUrl} title={x.title} subtitle={x.titleJapanese} rating={x.score} blurBackdrop
+        backdrop={x.bannerUrl ?? x.posterUrl} poster={x.posterUrl} title={x.title} subtitle={x.titleJapanese} rating={x.score} blurBackdrop previewKey={x.trailerKey}
         meta={[x.type, x.year ? String(x.year) : undefined, total ? `${total} episodes` : x.status, x.duration]}
         genres={x.genres} overview={x.synopsis}
         actions={

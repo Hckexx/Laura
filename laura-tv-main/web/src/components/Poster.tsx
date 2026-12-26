@@ -40,6 +40,11 @@ export default function Poster({
         <div className="relative aspect-[2/3] overflow-hidden rounded-2xl bg-surface ring-1 ring-line transition duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_18px_40px_-14px_rgba(0,0,0,0.9)] group-hover:ring-accent/60">
           <PosterImage src={card.poster} alt={card.title} className="h-full w-full transition duration-500 group-hover:scale-[1.06]" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent opacity-0 transition duration-300 group-hover:opacity-100 group-focus-within:opacity-100" />
+          {card.overview ? (
+            <div className="pointer-events-none absolute inset-x-0 top-0 bottom-16 hidden flex-col justify-end bg-gradient-to-t from-black/90 via-black/70 to-transparent px-3 pb-1 pt-8 opacity-0 transition duration-300 md:flex group-hover:opacity-100 group-hover:delay-[600ms]">
+              <p className="line-clamp-5 text-[11.5px] leading-snug text-ink/85">{card.overview}</p>
+            </div>
+          ) : null}
           <span className="absolute bottom-3 left-3 flex h-10 w-10 translate-y-2 items-center justify-center rounded-full bg-accent text-accent-ink opacity-0 shadow-lg transition duration-300 group-hover:translate-y-0 group-hover:opacity-100">
             <Icon name="play" size={16} fill />
           </span>

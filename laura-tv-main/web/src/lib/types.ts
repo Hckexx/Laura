@@ -36,6 +36,7 @@ export interface AnimeItem {
   season?: string
   rating?: string
   duration?: string
+  trailerKey?: string
 }
 
 export interface AnimeEpisode {

@@ -5,7 +5,7 @@ import Row from '../components/Row'
 import ContinueRow from '../components/ContinueRow'
 import { TopTen, WideRow } from '../components/Rails'
 import { ErrorState } from '../components/States'
-import { fetchMovieList, fetchTrending, fetchTv, fetchTvList } from '../lib/api'
+import { fetchMovieList, fetchSimilar, fetchTrending, fetchTv, fetchTvList, toCards } from '../lib/api'
 import { loadNewEpisodes } from '../lib/newEpisodes'
 import { useAnimeHome, useCards } from '../lib/queries'
 import { myList, watchLater, useHistory } from '../lib/library'
@@ -113,6 +113,19 @@ export default function Home() {
   const airingToday = useCards(['tv', 'airing'], () => fetchTvList('airing-today'), 'tv')
   const anime = useAnimeHome()
 
+  // "Because you watched": similar titles to the latest movie or series in your history.
+  const lastWatched = history.find((r) => r.mediaType === 'movie' || r.mediaType === 'tv')
+  const becauseQ = useQuery({
+    queryKey: ['because', lastWatched?.mediaType, lastWatched?.mediaId],
+    enabled: !!lastWatched,
+    staleTime: 6 * 3_600_000,
+    queryFn: async () => toCards(await fetchSimilar(lastWatched!.mediaType as 'movie' | 'tv', lastWatched!.mediaId), lastWatched!.mediaType as 'movie' | 'tv'),
+  })
+  const because = useMemo(() => {
+    const seen = new Set(history.map((r) => `${r.mediaType}:${r.mediaId}`))
+    return (becauseQ.data ?? []).filter((c) => c.poster && !seen.has(`${c.type}:${c.id}`)).slice(0, 16)
+  }, [becauseQ.data, history])
+
   const hero = useMemo<Card[]>(() => {
     const a = trendingMovies.data ?? []
     const b = trendingTv.data ?? []
@@ -138,6 +151,9 @@ export default function Home() {
             {newEps.length > 0 ? (
               <Row title="New episodes" subtitle="Fresh episodes of shows you follow"
                 cards={newEps.map((n) => n.card)} renderExtra={(c) => ({ badge: newEps.find((n) => n.card.id === c.id)?.label })} />
+            ) : null}
+            {lastWatched && because.length >= 4 ? (
+              <Row title={`Because you watched ${lastWatched.title}`} cards={because} loading={becauseQ.isLoading} />
             ) : null}
             <TopTen title="Top 10 today" subtitle="Most watched movies right now" cards={trendingMovies.data} loading={trendingMovies.isLoading} />
             <WideRow title="Trending series" cards={trendingTv.data} loading={trendingTv.isLoading} action={{ label: 'Browse series', to: '/tv' }} />

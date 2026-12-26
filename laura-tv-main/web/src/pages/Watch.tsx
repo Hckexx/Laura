@@ -236,6 +236,28 @@ export default function Watch() {
     return () => window.removeEventListener('message', onMessage)
   }, [provider.id])
 
+  // Keyboard shortcuts for the page itself (the player inside the iframe keeps its own keys).
+  const playerBox = useRef<HTMLDivElement>(null)
+  const prevRef = useRef(prev)
+  prevRef.current = prev
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+      const el = e.target as HTMLElement | null
+      if (el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) return
+      const k = e.key.toLowerCase()
+      if (k === 'f') {
+        e.preventDefault()
+        if (document.fullscreenElement) void document.exitFullscreen?.()
+        else void playerBox.current?.requestFullscreen?.()
+      } else if (k === 'n' && nextRef.current) { e.preventDefault(); navigate(nextRef.current, { replace: true }) }
+      else if (k === 'p' && prevRef.current) { e.preventDefault(); navigate(prevRef.current, { replace: true }) }
+      else if (k === 's') { e.preventDefault(); tryAnotherRef.current() }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [navigate])
+
   // Auto-next countdown: in-app navigation, no page reload.
   useEffect(() => {
     if (countdown === null) return
@@ -294,7 +316,7 @@ export default function Watch() {
       <div className={`grid gap-6 ${sidebar && !theater ? 'lg:grid-cols-[minmax(0,1fr)_380px]' : ''}`}>
         <div className="min-w-0">
           {/* Player */}
-          <div className="relative aspect-video w-full overflow-hidden bg-black sm:rounded-[1.4rem] sm:shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)] sm:ring-1 sm:ring-white/10">
+          <div ref={playerBox} className="relative aspect-video w-full overflow-hidden bg-black sm:rounded-[1.4rem] sm:shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)] sm:ring-1 sm:ring-white/10">
             {waitingForMap ? (
               <Centered><Spinner size={28} /><p className="mt-4 text-sm text-muted">Finding a stream source…</p></Centered>
             ) : !viaMal && mapped.isError ? (
@@ -345,6 +367,7 @@ export default function Watch() {
               <Link to={`/rooms?type=${type}&id=${id}${season ? `&s=${season}` : ''}${episode ? `&e=${episode}` : ''}`} className={btn('glass', 'sm')}><Icon name="users" size={16} /> Watch together</Link>
               {resumeAt ? <span className="text-xs text-muted">Resuming at {formatClock(resumeAt)}</span> : null}
             </div>
+            <p className="hidden text-xs text-faint lg:block">Shortcuts: <kbd className="rounded bg-white/10 px-1.5">F</kbd> fullscreen · <kbd className="rounded bg-white/10 px-1.5">N</kbd> next · <kbd className="rounded bg-white/10 px-1.5">P</kbd> previous · <kbd className="rounded bg-white/10 px-1.5">S</kbd> next server</p>
 
             <div>
               <p className="mb-2.5 text-sm font-medium text-muted">Server</p>
