@@ -78,6 +78,7 @@ export default function Details({ kind }: { kind: 'movie' | 'tv' }) {
   return (
     <div>
       <InfoHero
+        previewKey={key}
         backdrop={img(m.backdrop_path, 'original')} poster={img(m.poster_path, 'w500')} title={title ?? ''} tagline={m.tagline}
         rating={m.vote_average || undefined}
         meta={[

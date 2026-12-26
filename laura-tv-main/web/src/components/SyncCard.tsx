@@ -3,6 +3,7 @@ import Icon from './Icon'
 import { Button } from './States'
 import { cleanSyncCode, createSyncCode, formatSyncCode, joinSyncCode, leaveSync, syncNow, useSync } from '../lib/sync'
 import { setAutoSwitch, useAutoSwitch } from '../lib/health'
+import { setPreviewEnabled, usePreviewEnabled } from '../lib/preview'
 import { toast } from '../lib/toast'
 import { hasSupabase } from '../lib/config'
 
@@ -10,6 +11,7 @@ import { hasSupabase } from '../lib/config'
 export default function SyncCard() {
   const s = useSync()
   const auto = useAutoSwitch()
+  const preview = usePreviewEnabled()
   const [entry, setEntry] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -64,6 +66,14 @@ export default function SyncCard() {
           <span className="block text-xs text-muted">If a server does not start, try the next one.</span>
         </span>
         <input type="checkbox" checked={auto} onChange={(e) => setAutoSwitch(e.target.checked)} className="h-5 w-5 accent-[var(--accent,#e5b869)]" />
+      </label>
+
+      <label className="mt-5 flex cursor-pointer items-center justify-between gap-4 border-t border-line pt-5">
+        <span>
+          <span className="block text-sm font-medium">Play trailers automatically</span>
+          <span className="block text-xs text-muted">A quiet trailer plays behind movie and series pages. Muted until you unmute.</span>
+        </span>
+        <input type="checkbox" checked={preview} onChange={(e) => setPreviewEnabled(e.target.checked)} className="h-5 w-5 accent-[var(--accent,#e5b869)]" />
       </label>
     </section>
   )

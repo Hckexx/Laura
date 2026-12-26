@@ -6,6 +6,7 @@ import { PageLoader } from './components/States'
 import Home from './pages/Home'
 import Landing from './pages/Landing'
 import ToastHost from './components/ToastHost'
+import WhatsNew from './components/WhatsNew'
 import { useEffect } from 'react'
 import { applyTheme, useThemeSettings } from './lib/theme'
 
@@ -56,6 +57,7 @@ export default function App() {
         </Suspense>
       </ErrorBoundary>
       <ToastHost />
+      <WhatsNew />
     </BrowserRouter>
   )
 }

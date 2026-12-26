@@ -1,18 +1,20 @@
 import type { ReactNode } from 'react'
 import Icon from './Icon'
 import { PosterImage } from './Poster'
+import TrailerPreview from './TrailerPreview'
 
 export default function InfoHero({
-  backdrop, poster, title, subtitle, tagline, rating, meta, genres, overview, actions, blurBackdrop = false,
+  backdrop, poster, title, subtitle, tagline, rating, meta, genres, overview, actions, blurBackdrop = false, previewKey,
 }: {
   backdrop: string | null; poster: string | null; title: string; subtitle?: string; tagline?: string
-  rating?: number; meta: (string | undefined | null | false)[]; genres?: string[]; overview?: string; actions: ReactNode; blurBackdrop?: boolean
+  rating?: number; meta: (string | undefined | null | false)[]; genres?: string[]; overview?: string; actions: ReactNode; blurBackdrop?: boolean; previewKey?: string | null
 }) {
   const facts = meta.filter(Boolean) as string[]
   return (
     <header className="relative isolate -mt-16 overflow-hidden">
       <div className="absolute inset-0 -z-10">
         {backdrop ? <img src={backdrop} alt="" className={`h-full w-full object-cover object-[50%_18%] ${blurBackdrop ? 'scale-110 blur-sm' : ''}`} /> : <div className="h-full w-full bg-surface" />}
+        {previewKey ? <TrailerPreview videoKey={previewKey} /> : null}
         <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/80 to-bg/30" />
         <div className="absolute inset-0 bg-gradient-to-r from-bg via-bg/60 to-transparent" />
       </div>

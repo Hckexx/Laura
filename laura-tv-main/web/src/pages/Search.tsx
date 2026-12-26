@@ -70,7 +70,7 @@ export default function Search() {
             {results.isError ? <ErrorState onRetry={() => results.refetch()} title="Search failed" /> :
               results.isLoading ? <Grid loading count={12} /> :
               shown.length === 0 ? <Empty icon="search" title={`No results for "${q}"`} text="Check the spelling or try a different title." /> :
-              <Grid cards={shown} />}
+              <>{d?.similar ? <p className="mb-4 text-sm text-muted">Showing similar titles for “{q}”.</p> : null}<Grid cards={shown} /></>}
           </div>
         </>
       )}
