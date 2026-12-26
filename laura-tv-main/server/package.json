@@ -3,12 +3,18 @@
   "version": "2.3.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "build": "node --check src/index.js",
-    "start": "node src/index.js"
+    "start": "node src/index.js",
+    "test": "node test/smoke.mjs"
   },
   "dependencies": {
     "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.1"
   }
 }
