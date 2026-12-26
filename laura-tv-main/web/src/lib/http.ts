@@ -1,5 +1,6 @@
 import { API_BASE_URL } from './config'
 import { serverStatus } from './status'
+import { reportServer } from './health'
 
 export class ApiError extends Error {
   status: number
@@ -19,7 +20,12 @@ let wakeTimer: ReturnType<typeof setTimeout> | undefined
 
 function begin() {
   pending++
-  if (pending === 1) wakeTimer = setTimeout(() => serverStatus.waking(true), 3000)
+  if (pending === 1) {
+    wakeTimer = setTimeout(() => {
+      serverStatus.waking(true)
+      reportServer('ibrax-api', false) // LauraAdmin sees the media server was slow to answer
+    }, 3000)
+  }
 }
 function end() {
   pending = Math.max(0, pending - 1)
@@ -78,6 +84,7 @@ export async function apiGet<T = any>(path: string, opts: Options = {}): Promise
     end()
   }
   serverStatus.failed(true)
+  reportServer('ibrax-api', false)
   throw lastError instanceof Error ? lastError : new Error('Network error')
 }
 

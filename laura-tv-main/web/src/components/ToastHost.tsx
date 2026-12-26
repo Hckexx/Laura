@@ -5,7 +5,7 @@ import { dismissToast, useToasts } from '../lib/toast'
 import { useServerStatus } from '../lib/status'
 import { warmUp } from '../lib/http'
 
-/** The server-status toast: waking (with a timer), ready, or unreachable (with Retry). */
+/** The loading toast: slow (with a timer) or couldn't load (with Retry). Server details go to LauraAdmin, not to viewers. */
 function ServerToast() {
   const { waking, ready, failed, online } = useServerStatus()
   const qc = useQueryClient()
@@ -18,7 +18,8 @@ function ServerToast() {
   }, [waking])
 
   if (!online) return null
-  if (!waking && !ready && !failed) return null
+  // A recovered connection needs no announcement.
+  if (!waking && !failed) return null
 
   const tone = failed ? 'text-danger' : 'text-accent'
   return (
@@ -29,11 +30,11 @@ function ServerToast() {
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-[14.5px] font-semibold">
-          {waking ? 'Waking up the server' : ready ? 'Server is ready' : 'Cannot reach the server'}
+          {waking ? 'Slow connection' : ready ? 'Back to normal' : 'Couldn\u2019t load'}
           {waking ? <span className="ml-2 font-normal text-faint">{secs}s</span> : null}
         </p>
         <p className="mt-0.5 text-[12.5px] leading-snug text-muted">
-          {waking ? 'Free hosting sleeps when idle. This usually takes under 30 seconds.' : ready ? 'Everything should load now.' : 'Check your connection, then try again.'}
+          {waking ? 'Loading is taking longer than usual. Hang on.' : ready ? 'Everything should load now.' : 'Check your connection, then try again.'}
         </p>
       </div>
       {failed ? (
