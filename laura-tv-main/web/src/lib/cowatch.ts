@@ -47,3 +47,8 @@ export const SYNC_SERVERS = ['embedmaster']
 
 /** Wakes the free-tier server while the user is still choosing a name or code. */
 export function wakeServer() { try { fetch(`${COWATCH_URL}/health`).catch(() => {}) } catch { /* ignore */ } }
+
+/** The server stamps playback with its own clock. Re-stamp with this device's clock on arrival so a skewed clock cannot shift playback. */
+export function localizeRoom(r: CoRoom): CoRoom {
+  return r.playback ? { ...r, playback: { ...r.playback, updatedAt: Date.now() } } : r
+}

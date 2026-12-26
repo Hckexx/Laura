@@ -91,6 +91,12 @@ npm run build            # type-checks, then builds to dist/
 
 **Run `supabase/migration_005_web_control.sql`** in Supabase (after migrations 002-004) for the audience field and settings table. The site works without it, those features just stay idle.
 
+## v1.9.3
+- Watch rooms: only the host controls play, pause, seeking and the title (same rules as the Android app). Viewers are put back in line if they try.
+- The host pressing Leave ends the room for everyone (with a confirmation).
+- Playback timing no longer depends on the device clock matching the server clock, which removes a source of drift.
+- A room that is on Selene or Nyx (picked in the Android app) shows a note: the website cannot keep those in sync.
+
 ## v1.9.2
 - Servers on the site are now Selene, Nyx, Helios, Apollo and Hermes (Poseidon, Zeus and Hades removed).
 - The server order is fixed: it no longer changes by itself when a server is slow.

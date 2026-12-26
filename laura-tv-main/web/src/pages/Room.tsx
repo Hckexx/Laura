@@ -11,7 +11,7 @@ import {
 import { providers } from '../lib/providers'
 import { originAllowed, parsePlayerMessage, playerCommand, withResume } from '../lib/progress'
 import { useProfile } from '../lib/library'
-import { clearIdentity, emitAck, getSocket, loadIdentity, normalizeLocator, saveIdentity, SYNC_SERVERS } from '../lib/cowatch'
+import { clearIdentity, emitAck, localizeRoom, getSocket, loadIdentity, normalizeLocator, saveIdentity, SYNC_SERVERS } from '../lib/cowatch'
 import type { CoMedia, CoMessage, CoParticipant, CoPlayback, CoRoom, JoinPayload } from '../lib/cowatch'
 import { toast } from '../lib/toast'
 import { SHIELD_LABEL, SHIELD_LEVELS, sandboxFor, useShield } from '../lib/shield'
@@ -47,6 +47,7 @@ export default function Room() {
   nameRef.current = profile
   const pendingChat = useRef<string[]>([])
 
+  const isHost = Boolean(room && selfId && room.hostId === selfId)
   const media = room?.media ?? null
   const playback = room?.playback
 
@@ -60,7 +61,7 @@ export default function Room() {
       const res = await emitAck<JoinPayload>('room:join', { roomCode: code, displayName: nameRef.current.name, reconnectToken: stored?.reconnectToken })
       if (dead) return true
       if (!res.ok) { setErrorText(res.error.message || 'Could not join this room.'); return false }
-      setRoom(res.room); setSelfId(res.participantId); setErrorText('')
+      setRoom(localizeRoom(res.room)); setSelfId(res.participantId); setErrorText('')
       saveIdentity(code, { participantId: res.participantId, reconnectToken: res.reconnectToken, displayName: nameRef.current.name })
       pendingChat.current.splice(0).forEach((text) => emitAck('chat:send', { text }))
       return true
@@ -69,9 +70,9 @@ export default function Room() {
       try {
         const s = await getSocket()
         if (dead) return
-        const onState = (r: CoRoom) => setRoom(r)
-        const onPlayback = (pb: CoPlayback) => setRoom((r) => (r ? { ...r, playback: pb } : r))
-        const onSync = (sync: Partial<CoPlayback>) => setRoom((r) => (r ? { ...r, playback: { ...r.playback, ...sync } } : r))
+        const onState = (r: CoRoom) => setRoom(localizeRoom(r))
+        const onPlayback = (pb: CoPlayback) => setRoom((r) => (r ? { ...r, playback: { ...pb, updatedAt: Date.now() } } : r))
+        const onSync = (sync: Partial<CoPlayback>) => setRoom((r) => (r ? { ...r, playback: { ...r.playback, ...sync, updatedAt: Date.now() } } : r))
         const onMedia = (m: CoMedia | null) => setRoom((r) => (r ? { ...r, media: m } : r))
         const onChat = (m: CoMessage) => setRoom((r) => (r ? { ...r, messages: [...r.messages, m].slice(-200) } : r))
         const onJoined = (p: CoParticipant) => setRoom((r) => (r ? { ...r, participants: [...r.participants.filter((x) => x.id !== p.id), p] } : r))
@@ -116,7 +117,15 @@ export default function Room() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code, reload])
 
-  const leave = () => { emitAck('room:leave', {}); clearIdentity(code); navigate('/rooms') }
+  const leaving = useRef(false)
+  const leave = async () => {
+    if (leaving.current) return
+    const host = roomRef.current?.hostId === selfRef.current
+    if (host && !window.confirm('You are the host. Leaving ends the room for everyone.')) return
+    leaving.current = true
+    await emitAck(host ? 'room:close' : 'room:leave', {}, 2500)
+    clearIdentity(code); navigate('/rooms')
+  }
 
   const failed = (res: { ok: boolean; error?: { code: string; message: string } }) => {
     if (res.ok) return
@@ -167,7 +176,13 @@ export default function Room() {
         lastProgress.current = { t: pos, at: Date.now() }
         const pb = roomRef.current?.playback
         if (Date.now() < suppressUntil.current || !pb) return
-        // The viewer jumped: tell the room.
+        // A viewer cannot seek the room: pull them back. Only the host's jumps are sent on.
+        if (prev && roomRef.current?.hostId !== selfRef.current && Math.abs(pos - (prev.t + (pb.playing ? (Date.now() - prev.at) / 1000 : 0))) > 4) {
+          const want0 = pb.playing ? pb.currentTime + (Date.now() - pb.updatedAt) / 1000 : pb.currentTime
+          if (provider.id === 'embedmaster') command('seek', want0)
+          return
+        }
+        // The host jumped: tell the room.
         if (prev && Math.abs(pos - (prev.t + (pb.playing ? (Date.now() - prev.at) / 1000 : 0))) > 4) {
           emitAck('playback:seek', { currentTime: pos, actionId: actionId(), locallyApplied: true }).then(failed)
           return
@@ -180,6 +195,15 @@ export default function Room() {
         return
       }
       if (Date.now() < suppressUntil.current) return
+      if (roomRef.current?.hostId !== selfRef.current) {
+        // Only the host controls playback: put a viewer's own play/pause back in line with the room.
+        const pb = roomRef.current?.playback
+        if (pb && provider.id === 'embedmaster') {
+          if (u.kind === 'pause' && pb.playing) command('play')
+          else if (u.kind === 'play' && !pb.playing) command('pause')
+        }
+        return
+      }
       if (u.kind === 'play') emitAck('playback:play', { actionId: actionId(), locallyApplied: true }).then(failed)
       else if (u.kind === 'pause') emitAck('playback:pause', { actionId: actionId(), locallyApplied: true }).then(failed)
     }
@@ -233,7 +257,7 @@ export default function Room() {
       ]
     },
   })
-  const setMedia = (m: CoMedia) => emitAck('media:change', { media: m }).then(failed)
+  const setMedia = (m: CoMedia) => { if (!isHost) return toast('Only the host can change the title.'); emitAck('media:change', { media: m }).then(failed) }
   const choose = async (c: Card) => {
     setPicking(false); setQ('')
     if (c.type === 'mal') {
@@ -250,7 +274,7 @@ export default function Room() {
     if (!media || media.type === 'movie') return
     setMedia({ ...media, episode: Math.max(1, (media.episode ?? 1) + delta) })
   }
-  const changeProvider = (id: string) => { if (media) emitAck('provider:change', { providerId: id }).then(failed) }
+  const changeProvider = (id: string) => { if (media && isHost) emitAck('provider:change', { providerId: id }).then(failed) }
 
   const memberList = useMemo(() => (room?.participants ?? []).filter((p) => p.connected !== false), [room])
 
@@ -268,7 +292,7 @@ export default function Room() {
         </div>
         <div className="ml-auto flex gap-2">
           <Button variant="glass" size="sm" onClick={copy}><Icon name={copied ? 'check' : 'link'} size={15} /> {copied ? 'Link copied' : 'Copy invite link'}</Button>
-          <Button size="sm" onClick={() => setPicking(true)}><Icon name="film" size={15} /> {media ? 'Change title' : 'Pick a title'}</Button>
+          {isHost ? <Button size="sm" onClick={() => setPicking(true)}><Icon name="film" size={15} /> {media ? 'Change title' : 'Pick a title'}</Button> : null}
         </div>
       </div>
 
@@ -304,7 +328,7 @@ export default function Room() {
                   <p className="text-xs text-muted">{view.type === 'tv' ? `Season ${view.season} · ` : ''}{view.type !== 'movie' ? `Episode ${view.episode}` : 'Movie'}</p>
                 </div>
               </div>
-              {view.type !== 'movie' ? (
+              {view.type !== 'movie' && isHost ? (
                 <div className="flex gap-2">
                   <Button size="sm" variant="glass" onClick={() => step(-1)} disabled={(view.episode ?? 1) <= 1}><Icon name="left" size={15} /> Prev</Button>
                   <Button size="sm" variant="glass" onClick={() => step(1)}>Next <Icon name="right" size={15} /></Button>
@@ -314,6 +338,8 @@ export default function Room() {
             </div>
           ) : null}
 
+          {media && !isHost ? <p className="mt-4 text-xs text-muted">The host controls play, pause, seeking and the title.</p> : null}
+          {media && provider.id !== 'embedmaster' ? <p className="mt-3 rounded-xl bg-surface-2 px-4 py-3 text-xs text-muted ring-1 ring-line">This room is on {provider.name}. The website cannot keep that server in sync. Use the Android app, or ask the host to switch to Apollo.</p> : null}
           {media ? (
             <div className="mt-5">
               <p className="mb-2 text-xs font-medium uppercase tracking-wider text-faint">Server</p>
