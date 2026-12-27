@@ -164,9 +164,24 @@ export default function Room() {
     handled.current = playback.actionId
     if (playback.actorId === selfRef.current || provider.id !== 'embedmaster') return
     const t = playback.currentTime
+    // A seek makes the video buffer, so on play/pause only seek if this player is really off.
+    const here = lastProgress.current
+    const off = !here || Math.abs(here.t - t) > 2
     if (playback.action === 'seek') command('seek', t)
-    else if (playback.action === 'pause') { command('pause'); command('seek', t) }
-    else if (playback.action === 'play') { command('seek', t); command('play') }
+    else if (playback.action === 'pause') { command('pause'); if (off) command('seek', t) }
+    else if (playback.action === 'play') {
+      if (off) command('seek', t)
+      command('play')
+      // If the player ignored the resume, send it again a few times instead of waiting for a tap.
+      const before = lastProgress.current?.t
+      let tries = 0
+      const retry = window.setInterval(() => {
+        tries += 1
+        const moved = lastProgress.current && before !== undefined && lastProgress.current.t > before + 0.3
+        if (moved || tries > 3 || roomRef.current?.playback.playing === false) { window.clearInterval(retry); return }
+        command('play')
+      }, 2500)
+    }
   }, [playback, provider.id, command])
 
   // Report what this player does to the room, and correct drift.
