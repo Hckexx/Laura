@@ -35,7 +35,13 @@ const http = createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*')
   if (url === '/health' || url === '/' || url === '/api/health') {
     res.writeHead(200, { 'Content-Type': 'application/json' })
-    return res.end(JSON.stringify({ ok: true, service: 'laura-cowatch', rooms: rooms.size, uptime: Math.round((Date.now() - started) / 1000) }))
+    return res.end(JSON.stringify({ ok: true, service: 'laura-cowatch', features: ['reactions', 'ready', 'room-exists'], rooms: rooms.size, uptime: Math.round((Date.now() - started) / 1000) }))
+  }
+  // Lets the apps check whether a room still exists (to hide a stale "Rejoin" banner).
+  const m = url.match(/^\/api\/room\/([^/]{1,40})$/)
+  if (m) {
+    res.writeHead(200, { 'Content-Type': 'application/json' })
+    return res.end(JSON.stringify({ exists: !!findRoom(decodeURIComponent(m[1])) }))
   }
   res.writeHead(404); res.end()
 })
