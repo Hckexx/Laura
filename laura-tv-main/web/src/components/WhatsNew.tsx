@@ -4,6 +4,12 @@ import { APP_VERSION } from '../lib/config'
 
 const KEY = 'lauratv.whatsnew'
 const NOTES: Record<string, { title: string; points: string[] }> = {
+  '1.13.0': {
+    title: 'What’s new on LauraTV',
+    points: [
+      'Share your My List or Watch later as a list of titles with links.',
+    ],
+  },
   '1.12.1': {
     title: 'What’s new on LauraTV',
     points: [

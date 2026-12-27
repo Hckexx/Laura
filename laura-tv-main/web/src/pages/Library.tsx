@@ -1,6 +1,8 @@
 import { useSearchParams } from 'react-router-dom'
 import { Grid } from '../components/Row'
 import ContinueRow from '../components/ContinueRow'
+import { toast } from '../lib/toast'
+import { detailPath } from '../lib/api'
 import { Empty } from '../components/States'
 import Icon from '../components/Icon'
 import { myList, useHistory, watchLater } from '../lib/library'
@@ -18,6 +20,17 @@ export default function Library() {
   const items = tab === 'list' ? list : later
   const cards: Card[] = items.map((s) => ({ type: s.mediaType, id: s.mediaId, title: s.title, poster: s.poster, year: s.year }))
 
+  // Shares the list as plain text: one line per title with a link to its page.
+  const shareList = async () => {
+    const label = tab === 'list' ? 'My List' : 'Watch later'
+    const text = `${label} on LauraTV\n\n` + cards.map((c) => `• ${c.title}${c.year ? ` (${c.year})` : ''} ${location.origin}${detailPath(c.type, c.id)}`).join('\n')
+    try {
+      if (navigator.share) { await navigator.share({ title: `${label} on LauraTV`, text }); return }
+      await navigator.clipboard.writeText(text)
+      toast('List copied')
+    } catch { /* cancelled */ }
+  }
+
   return (
     <div className="mx-auto max-w-[1400px] space-y-10 px-4 py-8 sm:px-6">
       <h1 className="font-display text-4xl font-bold">Library</h1>
@@ -32,9 +45,12 @@ export default function Library() {
             ))}
           </div>
           {items.length > 0 ? (
+            <div className="flex gap-1">
+            <button onClick={shareList} className="btn btn-ghost btn-sm"><Icon name="link" size={15} /> Share</button>
             <button onClick={() => { if (confirm('Remove everything from this list?')) store.clear() }} className="btn btn-ghost btn-sm">
               <Icon name="trash" size={15} /> Clear
             </button>
+            </div>
           ) : null}
         </div>
         {cards.length === 0 ? (
