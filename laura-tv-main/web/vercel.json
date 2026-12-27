@@ -48,11 +48,11 @@
         },
         {
           "key": "Content-Disposition",
-          "value": "attachment; filename=\"LauraTV.apk\""
+          "value": "attachment; filename=\"$1.apk\""
         },
         {
           "key": "Cache-Control",
-          "value": "public, max-age=300"
+          "value": "public, max-age=0, must-revalidate"
         }
       ]
     }

@@ -33,3 +33,6 @@ Thumbs.db
 # TypeScript
 *.tsbuildinfo
 .vercel
+
+# APKs are uploaded by tools/release.ps1 straight to Vercel, never committed
+public/downloads/*.apk
