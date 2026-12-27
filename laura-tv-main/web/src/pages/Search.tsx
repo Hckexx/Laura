@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useSearch } from '../lib/search'
 import Icon from '../components/Icon'
@@ -13,11 +13,24 @@ const tabs: { id: Tab; label: string }[] = [
   { id: 'all', label: 'All' }, { id: 'movie', label: 'Movies' }, { id: 'tv', label: 'TV' }, { id: 'mal', label: 'Anime' },
 ]
 
+const decades = [
+  { id: 'any', label: 'Any year', test: (_: number) => true },
+  { id: '2020', label: '2020s', test: (y: number) => y >= 2020 },
+  { id: '2010', label: '2010s', test: (y: number) => y >= 2010 && y < 2020 },
+  { id: '2000', label: '2000s', test: (y: number) => y >= 2000 && y < 2010 },
+  { id: 'old', label: 'Older', test: (y: number) => y < 2000 },
+]
+const ratings = [{ id: 0, label: 'Any rating' }, { id: 6, label: '6+' }, { id: 7, label: '7+' }, { id: 8, label: '8+' }]
+type Sort = 'relevance' | 'rating' | 'newest'
+
 export default function Search() {
   useTitle('Search')
   const [params, setParams] = useSearchParams()
   const [text, setText] = useState(params.get('q') ?? '')
   const [tab, setTab] = useState<Tab>('all')
+  const [decade, setDecade] = useState('any')
+  const [minRating, setMinRating] = useState(0)
+  const [sort, setSort] = useState<Sort>('relevance')
   const recents = useRecentSearches()
   const q = useDebounced(text.trim(), 400)
 
@@ -32,7 +45,19 @@ export default function Search() {
 
   const d = results.data
   const merged: Card[] = d ? d.all : []
-  const shown = !d ? [] : tab === 'all' ? merged : d[tab]
+  const base = !d ? [] : tab === 'all' ? merged : d[tab]
+  const filtering = decade !== 'any' || minRating > 0 || sort !== 'relevance'
+  const shown = useMemo(() => {
+    const dec = decades.find((x) => x.id === decade)!
+    let list = base.filter((c) => {
+      if (minRating > 0 && (c.rating ?? 0) < minRating) return false
+      if (decade !== 'any') { const y = Number.parseInt(c.year ?? '', 10); if (!Number.isFinite(y) || !dec.test(y)) return false }
+      return true
+    })
+    if (sort === 'rating') list = [...list].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
+    if (sort === 'newest') list = [...list].sort((a, b) => (Number.parseInt(b.year ?? '0', 10) || 0) - (Number.parseInt(a.year ?? '0', 10) || 0))
+    return list
+  }, [base, decade, minRating, sort])
 
   return (
     <div className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6">
@@ -66,10 +91,17 @@ export default function Search() {
               </button>
             ))}
           </div>
+          <div className="mt-3 flex gap-2 overflow-x-auto no-scrollbar">
+            {decades.map((x) => <button key={x.id} onClick={() => setDecade(x.id)} aria-pressed={decade === x.id} className="chip">{x.label}</button>)}
+            <span className="mx-1 w-px shrink-0 bg-white/10" aria-hidden />
+            {ratings.map((x) => <button key={x.id} onClick={() => setMinRating(x.id)} aria-pressed={minRating === x.id} className="chip">{x.label}</button>)}
+            <span className="mx-1 w-px shrink-0 bg-white/10" aria-hidden />
+            {(['relevance', 'rating', 'newest'] as Sort[]).map((x) => <button key={x} onClick={() => setSort(x)} aria-pressed={sort === x} className="chip">{x === 'relevance' ? 'Best match' : x === 'rating' ? 'Top rated' : 'Newest'}</button>)}
+          </div>
           <div className="mt-6">
             {results.isError ? <ErrorState onRetry={() => results.refetch()} title="Search failed" /> :
               results.isLoading ? <Grid loading count={12} /> :
-              shown.length === 0 ? <Empty icon="search" title={`No results for "${q}"`} text="Check the spelling or try a different title." /> :
+              shown.length === 0 ? <Empty icon="search" title={`No results for "${q}"`} text={filtering ? 'Try loosening the filters.' : 'Check the spelling or try a different title.'} /> :
               <>{d?.similar ? <p className="mb-4 text-sm text-muted">Showing similar titles for “{q}”.</p> : null}<Grid cards={shown} /></>}
           </div>
         </>

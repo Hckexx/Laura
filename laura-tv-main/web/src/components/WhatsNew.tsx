@@ -4,6 +4,14 @@ import { APP_VERSION } from '../lib/config'
 
 const KEY = 'lauratv.whatsnew'
 const NOTES: Record<string, { title: string; points: string[] }> = {
+  '1.12.0': {
+    title: 'What’s new on LauraTV',
+    points: [
+      'Search has filters: year, rating and sort (best match, top rated, newest).',
+      'Share the exact episode you are watching with the new share button in the player.',
+      'If you lose your connection, you now see a friendly offline page.',
+    ],
+  },
   '1.11.0': {
     title: 'What’s new on LauraTV',
     points: [

@@ -18,6 +18,7 @@ import { useTitle } from '../lib/hooks'
 import type { ProviderId, WatchType } from '../lib/types'
 import { getAutoSwitch, reportServer } from '../lib/health'
 import { toast } from '../lib/toast'
+import ShareButton from '../components/ShareButton'
 import ReportProblem from '../components/ReportProblem'
 import NotFound from './NotFound'
 
@@ -364,6 +365,7 @@ export default function Watch() {
               {prev ? <Link to={prev} replace className={btn('glass', 'sm')}><Icon name="left" size={16} /> Previous</Link> : null}
               {next ? <Link to={next} replace className={btn('primary', 'sm')}>Next episode <Icon name="right" size={16} /></Link> : null}
               <button className={btn('glass', 'sm')} onClick={() => setReloadKey((k) => k + 1)}><Icon name="refresh" size={15} /> Reload player</button>
+              <ShareButton title={season && episode ? `${title ?? 'Watch'} S${season}E${episode}` : title} />
               <Link to={`/rooms?type=${type}&id=${id}${season ? `&s=${season}` : ''}${episode ? `&e=${episode}` : ''}`} className={btn('glass', 'sm')}><Icon name="users" size={16} /> Watch together</Link>
               {resumeAt ? <span className="text-xs text-muted">Resuming at {formatClock(resumeAt)}</span> : null}
             </div>
