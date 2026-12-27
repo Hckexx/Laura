@@ -18,6 +18,7 @@ import { useTitle } from '../lib/hooks'
 import type { ProviderId, WatchType } from '../lib/types'
 import { getAutoSwitch, reportServer } from '../lib/health'
 import { toast } from '../lib/toast'
+import { noteWatch, resetWatch } from '../lib/watchtime'
 import ShareButton from '../components/ShareButton'
 import ReportProblem from '../components/ReportProblem'
 import NotFound from './NotFound'
@@ -199,7 +200,7 @@ export default function Watch() {
 
   // New episode or title: reset the live counters and register it in Continue watching.
   useEffect(() => {
-    pos.current = {}; lastSave.current = 0; setEnded(false); setCountdown(null)
+    resetWatch(); pos.current = {}; lastSave.current = 0; setEnded(false); setCountdown(null)
   }, [mediaKey, season, episode])
   useEffect(() => { if (title) record() }, [title, episodeName, mediaKey, season, episode, provider.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -219,7 +220,7 @@ export default function Watch() {
       const u: PlaybackUpdate | null = parsePlayerMessage(provider.id, ev.data)
       if (!u) return
       setLoaded(true)
-      if (u.positionSeconds !== undefined) pos.current.position = u.positionSeconds
+      if (u.positionSeconds !== undefined) { pos.current.position = u.positionSeconds; if (u.kind === 'progress') noteWatch(u.positionSeconds) }
       if (u.durationSeconds !== undefined) pos.current.duration = u.durationSeconds
       const now = Date.now()
       if (u.kind === 'progress' || u.kind === 'pause') {
