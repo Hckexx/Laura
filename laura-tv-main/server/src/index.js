@@ -74,7 +74,7 @@ function currentTime(room) {
   return p.playing ? p.currentTime + (Date.now() - p.updatedAt) / 1000 : p.currentTime
 }
 
-const pub = (p) => ({ id: p.id, name: p.name, joinedAt: p.joinedAt, connected: p.connected, call: p.call })
+const pub = (p) => ({ id: p.id, name: p.name, joinedAt: p.joinedAt, connected: p.connected, call: p.call, ready: !!p.ready })
 const snapshot = (room) => ({
   code: room.code,
   shareSlug: room.slug,
@@ -166,7 +166,7 @@ const notIn = () => fail('NOT_IN_ROOM', 'You are not in a cowatch room.')
 const notHost = () => fail('NOT_HOST', 'Only the host controls playback and titles.')
 
 function newParticipant(name) {
-  return { id: randomUUID(), token: randomBytes(24).toString('hex'), name: nameOf(name), joinedAt: Date.now(), connected: true, socketId: '', graceTimer: null, call: { joined: false, microphoneEnabled: false, cameraEnabled: false }, chatTimes: [] }
+  return { id: randomUUID(), token: randomBytes(24).toString('hex'), name: nameOf(name), joinedAt: Date.now(), connected: true, socketId: '', graceTimer: null, call: { joined: false, microphoneEnabled: false, cameraEnabled: false }, chatTimes: [], reactTimes: [], ready: false }
 }
 
 io.on('connection', (socket) => {
@@ -266,6 +266,8 @@ io.on('connection', (socket) => {
     const media = cleanMedia(payload?.media)
     if (!media) return reply(cb, fail('BAD_MEDIA', 'That title cannot be played.'))
     c.room.media = media
+    for (const q of c.room.participants.values()) q.ready = false
+    io.to(c.room.code).emit('room:state', snapshot(c.room))
     c.room.playback = { playing: false, currentTime: 0, updatedAt: Date.now(), action: 'seek', actionId: `media-${Date.now()}`, actorId: c.p.id }
     io.to(c.room.code).emit('media:change', media)
     io.to(c.room.code).emit('playback:state', c.room.playback)
@@ -300,6 +302,26 @@ io.on('connection', (socket) => {
     if (c.room.messages.length > CHAT_HISTORY) c.room.messages.shift()
     io.to(c.room.code).emit('chat:message', msg)
     reply(cb, ok({ message: msg }))
+  })
+
+  const REACTIONS = new Set(['😂', '😮', '😢', '❤️', '🔥', '👏'])
+  socket.on('reaction:send', (payload, cb) => {
+    const c = ctx(socket); if (!c) return reply(cb, notIn())
+    const emoji = typeof payload?.emoji === 'string' ? payload.emoji : ''
+    if (!REACTIONS.has(emoji)) return reply(cb, fail('BAD_REACTION', 'Unknown reaction.'))
+    const now = Date.now()
+    c.p.reactTimes = c.p.reactTimes.filter((t) => now - t < 3000)
+    if (c.p.reactTimes.length >= 5) return reply(cb, fail('RATE_LIMIT', 'Slow down a little.'))
+    c.p.reactTimes.push(now)
+    io.to(c.room.code).emit('reaction', { id: randomUUID(), senderId: c.p.id, senderName: c.p.name, emoji, timestamp: now })
+    reply(cb, ok())
+  })
+
+  socket.on('ready:set', (payload, cb) => {
+    const c = ctx(socket); if (!c) return reply(cb, notIn())
+    c.p.ready = !!payload?.ready
+    io.to(c.room.code).emit('participant:joined', pub(c.p))
+    reply(cb, ok())
   })
 
   socket.on('call:state', (payload, cb) => {

@@ -104,7 +104,7 @@ export default function Profile() {
               <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted">Tune the accent and the canvas. Your choice updates the whole site and stays saved on this device.</p>
             </div>
           </div>
-          <Button variant="glass" size="sm" onClick={() => { saveTheme(DEFAULT_THEME); toast('Original amber theme restored') }} disabled={isDefaultTheme} className="shrink-0">
+          <Button variant="glass" size="sm" onClick={() => { saveTheme(DEFAULT_THEME); toast('Default Midnight and Ice theme restored') }} disabled={isDefaultTheme} className="shrink-0">
             <Icon name="refresh" size={15} /> Default
           </Button>
         </div>

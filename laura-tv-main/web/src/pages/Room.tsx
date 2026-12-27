@@ -46,6 +46,7 @@ export default function Room() {
   const nameRef = useRef(profile)
   nameRef.current = profile
   const pendingChat = useRef<string[]>([])
+  const [floats, setFloats] = useState<{ id: string; emoji: string; name: string; left: number }[]>([])
 
   const isHost = Boolean(room && selfId && room.hostId === selfId)
   const media = room?.media ?? null
@@ -75,6 +76,10 @@ export default function Room() {
         const onSync = (sync: Partial<CoPlayback>) => setRoom((r) => (r ? { ...r, playback: { ...r.playback, ...sync, updatedAt: Date.now() } } : r))
         const onMedia = (m: CoMedia | null) => setRoom((r) => (r ? { ...r, media: m } : r))
         const onChat = (m: CoMessage) => setRoom((r) => (r ? { ...r, messages: [...r.messages, m].slice(-200) } : r))
+        const onReaction = (r: { id: string; emoji: string; senderName: string }) => {
+          setFloats((f) => [...f.slice(-11), { id: r.id, emoji: r.emoji, name: r.senderName, left: 10 + Math.random() * 75 }])
+          setTimeout(() => setFloats((f) => f.filter((x) => x.id !== r.id)), 2600)
+        }
         const onJoined = (p: CoParticipant) => setRoom((r) => (r ? { ...r, participants: [...r.participants.filter((x) => x.id !== p.id), p] } : r))
         const onLeft = (payload: { participantId?: string; id?: string } | string) => {
           const id = typeof payload === 'string' ? payload : payload.participantId ?? payload.id
@@ -92,13 +97,13 @@ export default function Room() {
           if (!dead) setStatus(ok ? 'live' : 'error')
         }
         s.on('room:state', onState); s.on('playback:state', onPlayback); s.on('playback:sync', onSync)
-        s.on('media:change', onMedia); s.on('chat:message', onChat)
+        s.on('media:change', onMedia); s.on('chat:message', onChat); s.on('reaction', onReaction)
         s.on('participant:joined', onJoined); s.on('participant:left', onLeft)
         s.on('participant:kicked', onKicked); s.on('room:closed', onClosed)
         s.on('disconnect', onDisconnect); s.on('connect', onConnect)
         cleanup = () => {
           s.off('room:state', onState); s.off('playback:state', onPlayback); s.off('playback:sync', onSync)
-          s.off('media:change', onMedia); s.off('chat:message', onChat)
+          s.off('media:change', onMedia); s.off('chat:message', onChat); s.off('reaction', onReaction)
           s.off('participant:joined', onJoined); s.off('participant:left', onLeft)
           s.off('participant:kicked', onKicked); s.off('room:closed', onClosed)
           s.off('disconnect', onDisconnect); s.off('connect', onConnect)
@@ -217,6 +222,11 @@ export default function Room() {
   const chat = room?.messages ?? []
   const endRef = useRef<HTMLDivElement>(null)
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }) }, [chat.length])
+  const memberList = useMemo(() => (room?.participants ?? []).filter((p) => p.connected !== false), [room])
+  const me = room?.participants.find((p) => p.id === selfId)
+  const readyCount = memberList.filter((m) => m.ready).length
+  const toggleReady = async () => { const r = await emitAck('ready:set', { ready: !me?.ready }); if (!r.ok) toast(r.error.message) }
+  const react = (emoji: string) => { void emitAck('reaction:send', { emoji }) }
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     const t = text.trim().slice(0, room?.chatMaxMessageLength ?? 400)
@@ -276,7 +286,6 @@ export default function Room() {
   }
   const changeProvider = (id: string) => { if (media && isHost) emitAck('provider:change', { providerId: id }).then(failed) }
 
-  const memberList = useMemo(() => (room?.participants ?? []).filter((p) => p.connected !== false), [room])
 
   if (code.length < 3) return <Empty icon="alert" title="That room code looks wrong" text="Room codes have 6 letters and numbers."><Link to="/rooms" className="text-accent">Back to rooms</Link></Empty>
 
@@ -359,7 +368,7 @@ export default function Room() {
           ) : null}
         </div>
 
-        <aside className="flex h-[480px] flex-col overflow-hidden rounded-2xl bg-surface ring-1 ring-line lg:h-[calc(100vh-150px)] lg:max-h-[720px]">
+        <aside className="relative flex h-[480px] flex-col overflow-hidden rounded-2xl bg-surface ring-1 ring-line lg:h-[calc(100vh-150px)] lg:max-h-[720px]">
           <div className="flex items-center gap-2 border-b border-line px-4 py-3">
             <div className="flex -space-x-2">
               {memberList.slice(0, 6).map((m) => <span key={m.id} title={m.name} className="rounded-full ring-2 ring-surface"><Avatar id="amber" name={m.name} size={26} /></span>)}
@@ -378,7 +387,20 @@ export default function Room() {
             ))}
             <div ref={endRef} />
           </div>
-          <form onSubmit={submit} className="flex gap-2 border-t border-line p-3">
+          <div className="pointer-events-none absolute inset-x-0 bottom-28 top-16 overflow-hidden" aria-hidden>
+            {floats.map((f) => (
+              <span key={f.id} className="float-react absolute bottom-0 text-3xl" style={{ left: `${f.left}%` }} title={f.name}>{f.emoji}</span>
+            ))}
+          </div>
+          <div className="flex items-center gap-1.5 border-t border-line px-3 pt-3">
+            {['😂', '😮', '😢', '❤️', '🔥', '👏'].map((e) => (
+              <button key={e} type="button" onClick={() => react(e)} aria-label={`React ${e}`} className="rounded-full px-2 py-1 text-lg transition hover:bg-white/10 active:scale-90">{e}</button>
+            ))}
+            <button type="button" onClick={toggleReady} aria-pressed={!!me?.ready} className="chip ml-auto text-xs">
+              {me?.ready ? 'Ready ✓' : 'I’m ready'}{memberList.length > 1 ? <span className="ml-1.5 opacity-60">{readyCount}/{memberList.length}</span> : null}
+            </button>
+          </div>
+          <form onSubmit={submit} className="flex gap-2 p-3">
             <input value={text} onChange={(e) => setText(e.target.value)} maxLength={400} placeholder="Message the room" aria-label="Message"
               className="h-10 min-w-0 flex-1 rounded-full bg-surface-2 px-4 text-sm outline-none ring-1 ring-line focus:ring-accent/60" />
             <button type="submit" aria-label="Send" disabled={!text.trim()}

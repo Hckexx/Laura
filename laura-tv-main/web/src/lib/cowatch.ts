@@ -3,7 +3,7 @@ import { COWATCH_URL } from './config'
 
 /** Same room server and protocol as the LauraTV Android app, so one code works everywhere. */
 
-export interface CoParticipant { id: string; name: string; connected: boolean }
+export interface CoParticipant { id: string; name: string; connected: boolean; ready?: boolean }
 export interface CoMedia { type: 'movie' | 'tv'; id: number; season?: number; episode?: number; providerId: string }
 export interface CoPlayback { playing: boolean; currentTime: number; updatedAt: number; action?: string; actionId?: string; actorId?: string }
 export interface CoMessage { id: string; senderId: string; senderName: string; text: string; timestamp: number }

@@ -4,6 +4,12 @@ import { APP_VERSION } from '../lib/config'
 
 const KEY = 'lauratv.whatsnew'
 const NOTES: Record<string, { title: string; points: string[] }> = {
+  '1.12.1': {
+    title: 'What’s new on LauraTV',
+    points: [
+      'New look by default: Midnight background with an Ice accent. You can change it any time in Profile.',
+    ],
+  },
   '1.12.0': {
     title: 'What’s new on LauraTV',
     points: [

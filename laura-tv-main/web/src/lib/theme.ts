@@ -17,7 +17,7 @@ export const backgroundThemes: ThemeChoice[] = [
   { id: 'forest', label: 'Forest', value: '#101a17' },
 ]
 export interface ThemeSettings { accent: string; background: string }
-export const DEFAULT_THEME: ThemeSettings = { accent: 'amber', background: 'black' }
+export const DEFAULT_THEME: ThemeSettings = { accent: 'ice', background: 'midnight' }
 const KEY = 'lauratv.theme.v1'
 function readTheme(): ThemeSettings {
   try {
