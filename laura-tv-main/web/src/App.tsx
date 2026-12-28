@@ -10,6 +10,8 @@ import WhatsNew from './components/WhatsNew'
 import { useEffect } from 'react'
 import { applyTheme, useThemeSettings } from './lib/theme'
 
+const New = lazy(() => import('./pages/New'))
+const Top = lazy(() => import('./pages/Top'))
 const Download = lazy(() => import('./pages/Download'))
 const Browse = lazy(() => import('./pages/Browse'))
 const Explore = lazy(() => import('./pages/Explore'))
@@ -41,6 +43,8 @@ export default function App() {
               <Route path="/movies" element={<Browse kind="movie" />} />
               <Route path="/tv" element={<Browse kind="tv" />} />
               <Route path="/explore" element={<Explore />} />
+              <Route path="/new" element={<New />} />
+              <Route path="/top" element={<Top />} />
               <Route path="/explore/:slug" element={<Category />} />
               <Route path="/anime" element={<Anime />} />
               <Route path="/movie/:id" element={<Details kind="movie" />} />

@@ -40,6 +40,11 @@ export const fetchAnimeHome = (): Promise<AnimeHome> =>
     const x = one(d) ?? {}
     return { airing: x.airing ?? [], season: x.season ?? [], top: x.top ?? [], popular: x.popular ?? [], upcoming: x.upcoming ?? [] }
   })
+export const fetchAnimeSchedule = (day: string): Promise<AnimeItem[]> =>
+  apiGet(`/anime/schedule?day=${day}`).then((d) => {
+    const x = one(d)
+    return Array.isArray(x) ? x : x?.results ?? x?.items ?? list(d)
+  })
 export const fetchAnime = (malId: number): Promise<AnimeItem> => apiGet(`/anime/${malId}`).then(one)
 export const fetchAnimeEpisodes = (malId: number): Promise<AnimeEpisode[]> =>
   apiGet(`/anime/${malId}/episodes`).then((d) => {

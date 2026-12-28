@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import CategoryTile from '../components/CategoryTile'
 import Icon from '../components/Icon'
 import { discoverFiltered, detailPath } from '../lib/api'
@@ -13,6 +13,8 @@ export default function Explore() {
   useTitle('Explore')
   const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
+  const [params] = useSearchParams()
+  const auto = useRef(false)
 
   const surprise = async () => {
     if (busy) return
@@ -27,6 +29,10 @@ export default function Explore() {
       toast('Could not pick one', { kind: 'error', text: 'The server may still be waking up. Try again in a moment.' })
     } finally { setBusy(false) }
   }
+  useEffect(() => {
+    if (params.get('surprise') && !auto.current) { auto.current = true; void surprise() }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   return (
     <div className="mx-auto max-w-[1400px] px-4 pb-6 pt-8 sm:px-6 sm:pt-12">

@@ -5,7 +5,7 @@ import Row from '../components/Row'
 import ContinueRow from '../components/ContinueRow'
 import { TopTen, WideRow } from '../components/Rails'
 import { ErrorState } from '../components/States'
-import { fetchMovieList, fetchSimilar, fetchTrending, fetchTv, fetchTvList, toCards } from '../lib/api'
+import { detailPath, fetchMovieList, fetchSimilar, fetchTrending, fetchTv, fetchTvList, toCards } from '../lib/api'
 import { loadNewEpisodes } from '../lib/newEpisodes'
 import { useAnimeHome, useCards } from '../lib/queries'
 import { myList, watchLater, useHistory } from '../lib/library'
@@ -40,6 +40,48 @@ function JumpIn() {
         </Link>
       ))}
     </div>
+  )
+}
+
+const quick: { to: string; label: string; icon: IconName }[] = [
+  { to: '/new', label: 'New & upcoming', icon: 'bell' },
+  { to: '/top', label: 'Top 10', icon: 'star' },
+  { to: '/explore', label: 'Explore moods', icon: 'compass' },
+  { to: '/explore?surprise=1', label: 'Surprise me', icon: 'dice' },
+]
+
+function QuickLinks() {
+  return (
+    <div className="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
+      {quick.map((q) => (
+        <Link key={q.to} to={q.to} className="chip lift inline-flex shrink-0 items-center gap-2 rounded-full bg-surface px-4 py-2.5 text-sm font-medium ring-1 ring-line">
+          <Icon name={q.icon} size={16} className="text-accent" /> {q.label}
+        </Link>
+      ))}
+    </div>
+  )
+}
+
+/** One title per day, the same for everyone, picked from what is trending. */
+function TonightsPick({ cards }: { cards?: Card[] }) {
+  const pick = useMemo(() => {
+    const pool = (cards ?? []).filter((c) => c.backdrop && c.overview)
+    if (!pool.length) return null
+    const day = Math.floor(Date.now() / 86_400_000)
+    return pool[day % pool.length]
+  }, [cards])
+  if (!pick) return null
+  return (
+    <Link to={detailPath(pick.type, pick.id)} className="lift group relative block overflow-hidden rounded-[1.75rem] ring-1 ring-line">
+      <img src={pick.backdrop!} alt="" loading="lazy" className="h-64 w-full object-cover transition duration-500 group-hover:scale-105 sm:h-72" />
+      <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/55 to-transparent" />
+      <div className="absolute inset-0 flex flex-col justify-end p-6 sm:p-9">
+        <span className="text-xs font-semibold uppercase tracking-widest text-accent">Tonight's pick</span>
+        <h2 className="font-display mt-1 text-2xl font-bold text-white sm:text-4xl">{pick.title}</h2>
+        <p className="mt-2 line-clamp-2 max-w-xl text-sm leading-relaxed text-white/75">{pick.overview}</p>
+        <span className="btn mt-4 inline-flex w-fit items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-accent-ink"><Icon name="play" size={16} fill /> See details</span>
+      </div>
+    </Link>
   )
 }
 
@@ -142,6 +184,7 @@ export default function Home() {
       {heroLoading ? <HeroSkeleton /> : hero.length ? <Hero cards={hero} /> : null}
       <div className="mx-auto max-w-[1400px] space-y-12 px-4 pb-6 pt-8 sm:px-6 sm:pt-10">
         <JumpIn />
+        <QuickLinks />
         <CategoryStrip />
         {failed ? (
           <ErrorState onRetry={() => { trendingMovies.refetch(); trendingTv.refetch(); popularMovies.refetch() }} />
@@ -155,6 +198,7 @@ export default function Home() {
             {lastWatched && because.length >= 4 ? (
               <Row title={`Because you watched ${lastWatched.title}`} cards={because} loading={becauseQ.isLoading} />
             ) : null}
+            <TonightsPick cards={trendingMovies.data} />
             <TopTen title="Top 10 today" subtitle="Most watched movies right now" cards={trendingMovies.data} loading={trendingMovies.isLoading} />
             <WideRow title="Trending series" cards={trendingTv.data} loading={trendingTv.isLoading} action={{ label: 'Browse series', to: '/tv' }} />
             {later.length > 0 ? (

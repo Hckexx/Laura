@@ -4,6 +4,15 @@ import { APP_VERSION } from '../lib/config'
 
 const KEY = 'lauratv.whatsnew'
 const NOTES: Record<string, { title: string; points: string[] }> = {
+  '2.0.0': {
+    title: 'LauraTV 2.0',
+    points: [
+      'New and upcoming: films in cinemas, coming soon, series airing today and new anime.',
+      'A full Top 10 page for movies, series, anime and all-time best.',
+      'Weekly anime schedule, day by day.',
+      'Tonight’s pick on Home, plus quick links to Top 10, new releases and Surprise me.',
+    ],
+  },
   '1.14.1': {
     title: 'What’s new on LauraTV',
     points: ['A new download page for app updates.'],
