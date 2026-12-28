@@ -61,12 +61,14 @@ export async function fetchRelease(platform: ReleasePlatform = 'android', signal
     const url = pick(r, ['apk_path', 'download_url', 'apk_url', 'url', 'file_url', 'apk'])
     if (!url) continue
     if (!wantTv && isTvFile(url)) continue // a TV APK saved on the wrong platform is skipped
+    let sizeBytes = num(r, ['size_bytes', 'file_size', 'size'])
+    if (!sizeBytes) sizeBytes = await headSize(url, signal) // the file size, read from the file itself
     return {
       url,
       version: pick(r, ['version_name', 'version', 'versionName']) ?? (FALLBACK_VERSION || ''),
       versionCode: num(r, ['version_code']),
       notes: pick(r, ['release_notes', 'notes', 'changelog', 'message', 'description']),
-      sizeBytes: num(r, ['size_bytes', 'file_size', 'size']),
+      sizeBytes,
       date: pick(r, ['published_at', 'created_at']),
     }
   }
@@ -76,6 +78,15 @@ export async function fetchRelease(platform: ReleasePlatform = 'android', signal
   }
   if (FALLBACK_URL && !isTvFile(FALLBACK_URL)) return { url: FALLBACK_URL, version: FALLBACK_VERSION }
   return (await fetchBundled(BUNDLED_APK, FALLBACK_VERSION, signal)) ?? { url: DEFAULT_APK, version: FALLBACK_VERSION || DEFAULT_VERSION }
+}
+
+async function headSize(url: string, signal?: AbortSignal): Promise<number | undefined> {
+  try {
+    const res = await fetch(url, { method: 'HEAD', signal })
+    const len = Number(res.headers.get('content-length'))
+    const type = res.headers.get('content-type') ?? ''
+    return res.ok && !type.includes('text/html') && Number.isFinite(len) && len > 0 ? len : undefined
+  } catch { return undefined }
 }
 
 /** An APK dropped into public/downloads/LauraTV.apk is served by the site itself. */
