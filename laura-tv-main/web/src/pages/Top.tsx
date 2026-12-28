@@ -30,7 +30,7 @@ export default function Top() {
     tv: { cards: tv.data, loading: tv.isLoading, error: tv.isError, retry: () => tv.refetch(), title: 'Top 10 series today', sub: 'Most watched series right now' },
     anime: { cards: anime.data?.top, loading: anime.isLoading, error: anime.isError, retry: () => anime.refetch(), title: 'Top 10 anime', sub: 'Highest ranked on MyAnimeList' },
     alltime: { cards: [...(best.data ?? []).slice(0, 10), ...(bestTv.data ?? []).slice(0, 10)], loading: best.isLoading || bestTv.isLoading, error: best.isError && bestTv.isError, retry: () => { best.refetch(); bestTv.refetch() }, title: 'Best of all time', sub: 'Top rated films, then series' },
-  } as const
+  }
   const s = sources[tab]
   const rest = (s.cards ?? []).slice(10)
 
